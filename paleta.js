@@ -1,6 +1,23 @@
+const lin=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4,gam=c=>255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055);
+
+// Phones lift the shadows and glossy ink reflects the room, so printed black comes out grey and every colour too light.
+// Takes the darkest neutral swatch as black. The others are darkened by one curve, only as far as a good daylight
+// photo has them (stronger turned dark browns black too); never lightens.
+// Changes cells in place; returns how light that black was before (0-1), or null when no swatch looks black.
+function fixBlack(cells){
+ const rgb=cells.map(c=>[1,3,5].map(i=>parseInt(c.hex.slice(i,i+2),16))),lum=v=>.2126*lin(v[0])+.7152*lin(v[1])+.0722*lin(v[2]);
+ const dark=rgb.map((v,i)=>[lum(v),i]).filter(([,i])=>Math.max(...rgb[i])<=125&&Math.max(...rgb[i])-Math.min(...rgb[i])<=25).sort((a,b)=>a[0]-b[0]);
+ if(!dark.length)return null;
+ const[was,at]=dark[0],BLACK=.06,p=Math.max(1,Math.log(BLACK)/Math.log(Math.max(1e-3,was))); // BLACK: tuned on three photos of one palette
+ cells.forEach((c,i)=>{c.hex='#'+rgb[i].map(v=>Math.round(gam(lin(v)**p)).toString(16).padStart(2,'0')).join('')});
+ cells[at].hex='#1d1d1d';
+ return was;
+}
+
 // Finds the n swatches of a printed palette strip and reads their colours.
 // im: ImageData, a/b: taps on (or near) the first and last swatch, n: number of swatches.
-// Returns [{x,y,quad,hex}] in order. Swatches may have uneven widths (bent page, perspective):
+// Returns [{x,y,quad,hex,glare}] in order; glare = lamp or flash reflection, so hex is too light.
+// Swatches may have uneven widths (bent page, perspective):
 // the boundaries are found from the paper gaps between them, not from equal spacing.
 function readPalette(im,a,b,n){
  const {data,width:W,height:H}=im,len=Math.hypot(b.x-a.x,b.y-a.y),p=len/(n-1);
@@ -43,15 +60,18 @@ function readPalette(im,a,b,n){
  const mid=smooth(ext.map((e,i)=>{let j=i;for(let d=1;!ok[j]&&d<n;d++)j=ok[i-d]?i-d:ok[i+d]?i+d:i;return(ext[j][0]+ext[j][1])/2}));
 
  // 4. colour: bands above and below the printed character, divided by the paper right next to the swatch
- const lin=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4,gam=c=>255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055);
  const step=Math.max(1,p/40);
  const px=(l,r,s0,s1,out)=>{for(let t=l;t<=r;t+=step)for(let s=s0;s<=s1;s+=step){const i=at(t,s);if(i>=0)out.push([data[i],data[i+1],data[i+2]])}return out};
  const whites=T.slice(0,n).map((l,i)=>{const r=T[i+1],m=mid[i],v=[...px(l,r,m-.8*h,m-.57*h,[]),...px(l,r,m+.57*h,m+.8*h,[])].sort((x,y)=>x[0]+x[1]+x[2]-y[0]-y[1]-y[2]);
   const k=v.slice(Math.floor(v.length*.7),Math.ceil(v.length*.9));return[0,1,2].map(c=>k.reduce((q,x)=>q+x[c],0)/Math.max(1,k.length))});
  const white=[0,1,2].map(c=>smooth(whites.map(x=>x[c])));
+ // glare makes the ink sparkle: neighbouring pixels differ far more than on the other swatches
+ const grain=T.slice(0,n).map((l,i)=>{const r=T[i+1],e=(r-l)*.2,v=[],sum=j=>data[j]+data[j+1]+data[j+2];
+  for(const d of[-1,1])for(let s=.27*h;s<=.4*h;s++)for(let t=l+e;t<=r-e;t++){const j=at(t,mid[i]+d*s),k=at(t+2,mid[i]+d*s);if(j>=0&&k>=0)v.push(Math.abs(sum(j)-sum(k))/3)}
+  return v.length?med(v):0}),usual=med(grain);
  return T.slice(0,n).map((l,i)=>{const r=T[i+1],e=(r-l)*.17,m=mid[i];
   const v=[...px(l+e,r-e,m-.42*h,m-.27*h,[]),...px(l+e,r-e,m+.27*h,m+.42*h,[])];
   const rgb=[0,1,2].map(c=>gam(Math.min(1,lin(med(v.map(x=>x[c])))/Math.max(1e-3,lin(white[c][i])))));
   const P=(t,s)=>({x:a.x+ux*t-uy*s,y:a.y+uy*t+ux*s});
-  return{...P((l+r)/2,m),quad:[P(l,m-h/2),P(r,m-h/2),P(r,m+h/2),P(l,m+h/2)],hex:'#'+rgb.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('')}});
+  return{...P((l+r)/2,m),quad:[P(l,m-h/2),P(r,m-h/2),P(r,m+h/2),P(l,m+h/2)],glare:grain[i]>Math.max(8,2.5*usual),hex:'#'+rgb.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('')}});
 }

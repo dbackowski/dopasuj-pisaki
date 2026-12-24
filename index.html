@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dopasuj pisaki</title>
+<meta name="description" content="Dopasowuje kolory z palety kolorowanki do markerów Guangna i długopisów Languo. Działa offline.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141517" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Pisaki">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141517);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#aaa);--line:light-dark(#e3e3e6,#2c2d31);--acc:#ff4f00;--card:light-dark(#f4f4f6,#1d1e21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+header{padding:16px 16px 0;max-width:900px;margin:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:700}
+header p{margin:0;color:var(--mut)}
+nav{display:flex;gap:8px;padding:12px 16px;max-width:900px;margin:auto;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{flex:1}
+main{max-width:900px;margin:auto;padding:0 16px 48px}
+button,.btn{font:inherit;font-weight:500;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.btn input[type=checkbox]{position:static;opacity:1;width:20px;height:20px;margin:0 8px 0 0;accent-color:var(--acc)}.btn:has(:checked){border-color:var(--acc)}
+.btn{display:inline-flex;align-items:center;position:relative}
+input,textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=number]{width:5.5em}input[list]{width:7em}
+textarea{width:100%;min-height:90px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.hint{color:var(--mut);font-size:14px;margin:6px 0}
+.status{font-weight:500;color:var(--acc);min-height:1.5em;margin:6px 0}
+canvas{display:block;width:100%;border-radius:12px;background:var(--card);touch-action:manipulation}
+.empty{display:grid;place-items:center;aspect-ratio:4/3;border-radius:12px;background:var(--card);color:var(--mut);text-align:center;padding:16px}
+h2{font-size:20px;margin:28px 0 8px}
+.res{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:start;margin:12px 0;padding:12px;border-radius:14px;background:var(--card)}
+.big{width:88px;height:88px;border-radius:12px;border:1px solid var(--line)}
+.m{display:flex;gap:10px;align-items:center;margin:4px 0}
+.chip{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;font-weight:700}
+.m b{font-size:20px}
+.set{margin:8px 0 2px;font-size:13px;font-weight:700;color:var(--mut)}.set:first-child{margin-top:0}
+.q{font-size:13px;color:var(--mut)}
+.pens{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.pens button{min-height:52px;padding:0;border-radius:10px;font-size:13px;font-weight:700}
+.pens button.armed{outline:3px solid var(--acc);outline-offset:1px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+td .chip{width:32px;height:32px}
+details{margin:24px 0}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header>
+<h1>Dopasuj pisaki</h1>
+<p>Paleta kolorowanki → markery Guangna 360 i długopisy żelowe Languo 144</p>
+</header>
+<nav>
+<button id="tabMatch" aria-pressed="true">Dopasuj</button>
+<button id="tabPens" aria-pressed="false">Moje pisaki (<span id="count">0</span>)</button>
+</nav>
+<main>
+
+<section id="match">
+<div class="row">
+<label class="btn pri">Zdjęcie palety<input type="file" id="fileM" accept="image/*"></label>
+<button id="whiteM">Ustaw biel</button>
+<label class="btn"><input type="checkbox" id="palMode"> Cała paleta</label>
+</div>
+<div id="palBox" hidden>
+<label class="hint" for="palLabels">Oznaczenia pól po kolei (bez spacji: każdy znak to jedno pole; ze spacjami: każde słowo to jedno pole)</label>
+<input id="palLabels" value="1234567890abcdefhjkmnpqrtuwxyzχφψ" style="width:100%" autocomplete="off">
+<p class="hint">Stuknij środek pierwszego i ostatniego pola. Pola między nimi aplikacja znajdzie sama, a biel zmierzy na papierze obok nich, więc „Ustaw biel” nie jest tu potrzebne. Liczba oznaczeń musi się zgadzać z liczbą pól. Zdjęcie możesz przybliżyć dwoma palcami, żeby trafić dokładnie.</p>
+</div>
+<p class="status" id="statM"></p>
+<div class="empty" id="emptyM">Zrób zdjęcie palety spod kolorowanki,<br>potem stuknij w kolor.</div>
+<canvas id="cvM" hidden></canvas>
+<div id="result"></div>
+<h2>Lista dopasowań</h2>
+<p class="hint" id="listHint">Wpisz numer z kolorowanki i dodaj kolor do listy albo włącz „Cała paleta”.</p>
+<table id="list"></table>
+<div class="row"><button id="copyList">Kopiuj listę</button><button id="clearList">Wyczyść listę</button></div>
+</section>
+
+<section id="pens" hidden>
+<div class="row" id="setBox"></div>
+<p class="hint">Najlepiej: pomaluj każdym pisakiem kwadracik na kartce (z numerem), zrób zdjęcie przy tym samym świetle co kolorowankę. Kolor skuwki często różni się od koloru na papierze. Długopisem żelowym zamaluj próbkę gęsto, bez prześwitów.</p>
+<div class="row">
+<label class="btn pri">Zdjęcie karty kolorów<input type="file" id="fileP" accept="image/*"></label>
+<button id="whiteP">Ustaw biel</button>
+</div>
+<div class="row">
+<button id="modeOne" aria-pressed="true">Pojedynczo</button>
+<button id="modeGrid" aria-pressed="false">Siatka</button>
+</div>
+<div id="oneBox" class="row"><label>Nr pisaka <input id="oneNr" list="nrs" inputmode="numeric" autocomplete="off"></label><span class="hint" id="oneName"></span></div>
+<datalist id="nrs"></datalist>
+<div id="gridBox" class="row" hidden>
+<label>Wiersze <input type="number" id="gRows" value="10" min="1"></label>
+<label>Kolumny <input type="number" id="gCols" value="12" min="1"></label>
+<label>Pierwszy nr <input id="gStart" list="nrs" inputmode="numeric" autocomplete="off"></label>
+<label style="width:100%">Numery próbek wierszami, od lewej. Popraw, jeśli na kartce są inne.<textarea id="gNums"></textarea></label>
+<button id="gGo">Zaznacz 4 rogi</button>
+</div>
+<p class="status" id="statP"></p>
+<div class="empty" id="emptyP">Dodaj zdjęcie karty z próbkami pisaków.</div>
+<canvas id="cvP" hidden></canvas>
+<div class="row" id="gSaveRow" hidden><button class="pri" id="gSave"></button><button id="gCancel">Anuluj</button></div>
+<h2>Zapisane pisaki</h2>
+<p class="hint">Oba zestawy mają wbudowane kolory z kart producenta (Guangna 360 i Languo 144, odczytane z grafik producentów, więc przybliżone). Twoje własne próbki o tym samym numerze je zastępują. Stuknij kafelek, by zobaczyć nazwę; własne próbki stuknij drugi raz, by usunąć. Gwiazdka przy Languo (201*, 202*, 203*) oznacza drugi pisak z tym samym kodem na pudełku: rozróżnisz je po nazwie.</p>
+<div class="pens" id="penList"></div>
+<details>
+<summary>Kopia zapasowa / import</summary>
+<p class="hint">Kopia obejmuje własne próbki wybranego zestawu. Są zapisane tylko w tym telefonie, więc wklej kopię np. do notatek. Format: {"1":"#ff0000","2":"#00ff00"}.</p>
+<textarea id="io" aria-label="Dane pisaków JSON"></textarea>
+<div class="row"><button id="exp">Pokaż i kopiuj</button><button id="imp">Wczytaj z pola</button><button id="wipe">Usuń własne próbki zestawu</button></div>
+</details>
+</section>
+
+<p class="hint" id="offline" role="status"></p>
+</main>
+<script src="paleta.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const lin=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+const gam=c=>255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055);
+const hex=a=>'#'+a.map(v=>Math.round(Math.min(255,Math.max(0,v))).toString(16).padStart(2,'0')).join('');
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lab=h=>{const[r,g,b]=rgbOf(h).map(lin);
+ const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
+const dist=(a,b)=>100*Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const fg=h=>lab(h)[0]>.65?'#111':'#fff';
+const byNum=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+
+// --- storage: localStorage on this phone ---
+// key = "<set>:<number>"; old data without a set belongs to Guangna
+const SETS=[{id:'g',name:'Guangna'},{id:'l',name:'Languo'}],setName=s=>SETS.find(x=>x.id===s)?.name??s;
+const split=k=>{const i=k.indexOf(':');return[k.slice(0,i),k.slice(i+1)]};
+const allPens=()=>new Map([...base,...markers]),nameOf=k=>base.names.get(k)??'';
+const inSet=s=>[...allPens()].filter(([k])=>split(k)[0]===s).map(([k,h])=>[split(k)[1],h]).sort((a,b)=>byNum(a[0],b[0]));
+let markers=new Map(),cur='g';
+// factory chart colours (read from the makers' graphics); own swatches with the same number win
+const base=new Map();base.names=new Map();
+for(const[s,f]of[['g','guangna360.json'],['l','languo144.json']])fetch(f).then(r=>r.json()).then(o=>{for(const[n,v]of Object.entries(o)){base.set(s+':'+n,v.hex);if(v.name)base.names.set(s+':'+n,v.name)}renderPens();if(s===cur&&!$('oneNr').value)startNr()}).catch(()=>{});
+try{markers=new Map(Object.entries(JSON.parse(localStorage.pens||'{}')).map(([k,h])=>[k.includes(':')?k:'g:'+k,h]))}catch{}
+const keep=()=>{try{localStorage.pens=JSON.stringify(Object.fromEntries(markers));navigator.storage?.persist?.()}catch{$('statP').textContent='Nie udało się zapisać w telefonie. Zrób kopię zapasową.'}};
+const savePens=list=>{for(const[k,h]of list)markers.set(k,h);renderPens();keep()};
+const delPens=ks=>{for(const k of ks)markers.delete(k);renderPens();keep()};
+
+// --- photo view with tap sampling and white balance ---
+function view(cv,empty,stat,onTap){
+ const ctx=cv.getContext('2d'),src=document.createElement('canvas'),sctx=src.getContext('2d',{willReadFrequently:true});
+ const v={img:null,white:null,pts:[],mode:'pick'};
+ v.load=f=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height));
+  cv.width=src.width=Math.round(im.width*k);cv.height=src.height=Math.round(im.height*k);
+  sctx.drawImage(im,0,0,src.width,src.height);v.img=im;v.white=null;v.mode='pick';v.pts=[];cv.hidden=false;empty.hidden=true;v.draw();stat.textContent=''};
+  im.onerror=()=>{stat.textContent='Nie udało się otworzyć tego zdjęcia. Spróbuj innego (JPG lub PNG).'};
+  im.src=URL.createObjectURL(f)};
+ v.draw=()=>{if(!v.img)return;ctx.drawImage(src,0,0);const r=Math.max(5,cv.width/120);ctx.lineWidth=r/2.5;
+  for(const p of v.pts){ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.strokeStyle='#000';ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,r-ctx.lineWidth,0,7);ctx.strokeStyle='#fff';ctx.stroke()}};
+ v.pixels=()=>sctx.getImageData(0,0,src.width,src.height);
+ // median of a square around the tap, so printed digits on a swatch don't skew the colour;
+ // kept inside the photo, because pixels beyond its edge read as black
+ v.sample=(x,y)=>{const r=Math.max(2,Math.round(cv.width/250)),at=(p,size)=>Math.max(0,Math.min(size-2*r-1,Math.round(p)-r)),d=sctx.getImageData(at(x,src.width),at(y,src.height),2*r+1,2*r+1).data,c=[[],[],[]];
+  for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)c[k].push(d[i+k]);
+  return c.map(a=>lin(a.sort((p,q)=>p-q)[a.length>>1]))}; // linear rgb
+ v.color=(x,y)=>{const s=v.sample(x,y),w=v.white;return hex(s.map((c,i)=>gam(Math.min(1,w?c/Math.max(w[i],1e-3):c))))};
+ cv.addEventListener('click',e=>{if(!v.img)return;const x=e.offsetX*cv.width/cv.clientWidth,y=e.offsetY*cv.height/cv.clientHeight;
+  if(v.mode==='white'){v.white=v.sample(x,y);v.mode='pick';stat.textContent='Biel ustawiona.';v.onWhite();return}
+  onTap(x,y)});
+ return v;
+}
+const white=(v,stat)=>()=>{if(!v.img){stat.textContent='Najpierw dodaj zdjęcie.';return}v.mode='white';stat.textContent='Stuknij w czystą białą kartkę.'};
+
+// --- match tab ---
+let picked=null,list=[];
+try{list=JSON.parse(localStorage.matchList||'[]')}catch{}
+const saveList=()=>{try{localStorage.matchList=JSON.stringify(list)}catch{}};
+const nearest=(h,s,k=3)=>{const a=lab(h);return inSet(s).map(([n,c])=>({n,c,d:dist(a,lab(c)),nm:nameOf(s+':'+n)})).sort((x,y)=>x.d-y.d).slice(0,k)};
+const used=()=>SETS.filter(s=>inSet(s.id).length);
+const chip=m=>`<span class="chip" style="background:${m.c};color:${fg(m.c)}">${esc(m.n)}</span>`;
+const quality=d=>d<3?'prawie identyczny':d<6?'bardzo blisko':d<12?'blisko':'przybliżony';
+let ends=[];
+const labels=()=>{const t=$('palLabels').value.trim();return /[\s,;]/.test(t)?t.split(/[\s,;]+/).filter(Boolean):Array.from(t)};
+const vm=view($('cvM'),$('emptyM'),$('statM'),(x,y)=>{
+ if(!$('palMode').checked){vm.pts=[{x,y}];vm.draw();picked=vm.color(x,y);renderResult();return}
+ const L=labels();if(L.length<2){$('statM').textContent='Wpisz oznaczenia pól palety (co najmniej 2).';return}
+ if(ends.length>=2)ends=[];
+ ends.push({x,y});vm.pts=[...ends];vm.draw();
+ if(ends.length<2){$('statM').textContent=`Teraz stuknij środek ostatniego pola (${L.at(-1)}).`;return}
+ const[a,b]=ends,n=L.length;
+ if(Math.hypot(b.x-a.x,b.y-a.y)<8*(n-1)){ends=[];$('statM').textContent=`Te dwa punkty są za blisko siebie. Stuknij środek pierwszego pola (${L[0]}).`;return}
+ const cells=readPalette(vm.pixels(),a,b,n),rows=L.map((p,i)=>({p,h:cells[i].hex}));vm.pts=cells;
+ vm.draw();list=[...rows,...list.filter(e=>!L.includes(e.p))];saveList();renderList();
+ $('statM').textContent=`Odczytano ${n} pól. Sprawdź, czy kropki leżą na polach; jeśli nie, stuknij pierwsze i ostatnie pole jeszcze raz.`;
+});
+$('palLabels').oninput=$('palMode').onchange=()=>{ends=[];vm.pts=[];vm.draw();$('palBox').hidden=!$('palMode').checked;$('statM').textContent=$('palMode').checked?`Stuknij środek pierwszego pola (${labels()[0]??''}).`:''};
+function renderResult(){
+ if(!picked){$('result').innerHTML='';return}
+ const sets=used();
+ $('result').innerHTML=`<div class="res"><div class="big" style="background:${picked}"></div><div>
+ ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id,sets.length>1?2:3).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Brak zapisanych pisaków. Dodaj je w zakładce „Moje pisaki”.</p>'}
+ <div class="row"><input id="palNr" placeholder="Nr na kolorowance" aria-label="Numer na kolorowance" inputmode="numeric" style="width:11em"><button class="pri" id="addList">Dodaj do listy</button></div></div></div>`;
+ $('addList').onclick=()=>{list.push({p:$('palNr').value.trim()||String(list.length+1),h:picked});list.sort((a,b)=>byNum(a.p,b.p));saveList();renderList();$('statM').textContent='Dodano. Stuknij kolejny kolor.'};
+}
+function renderList(){
+ $('listHint').hidden=!!list.length;
+ const sets=used();
+ $('list').innerHTML=list.length?`<tr><th>Nr</th><th>Kolor</th>${sets.map(s=>`<th>${s.name}</th>`).join('')}<th></th></tr>`+list.map((r,i)=>
+  `<tr><td><b>${esc(r.p)}</b></td><td><span class="chip" style="background:${r.h}"></span></td>${sets.map(s=>{const b=nearest(r.h,s.id,1)[0];return`<td>${b?`<span class="m">${chip(b)}<span class="q">${esc(b.nm)}</span></span>`:'–'}</td>`}).join('')}<td><button data-i="${i}" aria-label="Usuń">✕</button></td></tr>`).join(''):'';
+}
+$('list').onclick=e=>{const i=e.target.dataset.i;if(i!=null){list.splice(+i,1);saveList();renderList()}};
+$('copyList').onclick=()=>{const t=list.map(r=>`${r.p} → `+used().map(s=>`${s.name} ${nearest(r.h,s.id,1)[0].n}`).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
+let clr=0;$('clearList').onclick=()=>{if(!clr){clr=1;$('clearList').textContent='Na pewno?';setTimeout(()=>{clr=0;$('clearList').textContent='Wyczyść listę'},3000);return}list=[];saveList();renderList();clr=0;$('clearList').textContent='Wyczyść listę'};
+$('fileM').onchange=e=>{if(e.target.files[0]){ends=[];vm.load(e.target.files[0])}};
+$('whiteM').onclick=white(vm,$('statM'));
+vm.onWhite=()=>{if($('palMode').checked||!vm.pts.length)return;picked=vm.color(vm.pts[0].x,vm.pts[0].y);renderResult();$('statM').textContent='Biel ustawiona, wynik przeliczony.'};
+
+// --- pens tab ---
+let pMode='one',corners=[],pending=[],gridNums=[];
+// numbers follow the maker's chart, which has gaps; a number missing from it can still be typed by hand
+const after=(n,l=[...base.keys()])=>l.map(split).filter(([s,x])=>s===cur&&byNum(x,n)>0).map(([,x])=>x).sort(byNum);
+const showNr=()=>{const n=$('oneNr').value.trim(),k=cur+':'+n;$('oneName').textContent=!n?'Wpisz numer pisaka.':base.has(k)?[nameOf(k),'Stuknij próbkę, numer sam się zmieni.'].filter(Boolean).join(' · '):'Tego numeru nie ma na karcie producenta. Sprawdź, czy jest dobry.'};
+const fillNums=()=>{const n=$('gStart').value.trim();$('gNums').value=n?[n,...after(n)].slice(0,Math.max(1,+$('gRows').value)*Math.max(1,+$('gCols').value)).join(' '):''};
+// continue after the last own swatch of the set, or start from the first number
+const startNr=()=>{const own=after('',[...markers.keys()]).at(-1)??'';$('oneNr').value=$('gStart').value=after(own)[0]??after('')[0]??'';showNr();fillNums()};
+$('oneNr').oninput=showNr;$('gStart').oninput=$('gRows').oninput=$('gCols').oninput=fillNums;
+const cornerNames=['lewym górnym','prawym górnym','prawym dolnym','lewym dolnym'];
+const vp=view($('cvP'),$('emptyP'),$('statP'),(x,y)=>{
+ if(pMode==='one'){const n=$('oneNr').value.trim();if(!n){$('statP').textContent='Najpierw wpisz numer pisaka.';return}const h=vp.color(x,y),nx=after(n)[0]??'';vp.pts=[{x,y}];vp.draw();$('oneNr').value=nx;showNr();$('statP').textContent=`Zapisano ${setName(cur)} nr ${n}.${nx?'':' To był ostatni numer z karty.'}`;savePens([[cur+':'+n,h]]);return}
+ if(corners.length>=4)return;
+ corners.push({x,y});vp.pts=[...corners];vp.draw();
+ if(corners.length<4){$('statP').textContent=`Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`;return}
+ const R=Math.max(1,+$('gRows').value),C=Math.max(1,+$('gCols').value),[tl,tr,br,bl]=corners,L=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+ pending=[];vp.pts=[];
+ for(let r=0;r<R;r++)for(let c=0;c<C&&r*C+c<gridNums.length;c++){const u=C>1?c/(C-1):0,v=R>1?r/(R-1):0,p=L(L(tl,tr,u),L(bl,br,u),v);vp.pts.push(p);pending.push([cur+':'+gridNums[r*C+c],vp.color(p.x,p.y)])}
+ vp.draw();$('statP').textContent='Sprawdź, czy kropki leżą na próbkach.';
+ $('gSave').textContent=`Zapisz ${pending.length} kolorów ${setName(cur)} (nr ${gridNums[0]}–${gridNums.at(-1)})`;$('gSaveRow').hidden=false;
+});
+const setMode=m=>{pMode=m;$('modeOne').ariaPressed=m==='one';$('modeGrid').ariaPressed=m==='grid';$('oneBox').hidden=m!=='one';$('gridBox').hidden=m!=='grid';corners=[4,4,4,4];$('gSaveRow').hidden=true;vp.pts=[];vp.draw();$('statP').textContent=''};
+$('modeOne').onclick=()=>setMode('one');
+$('modeGrid').onclick=()=>setMode('grid');
+$('gGo').onclick=()=>{if(!vp.img){$('statP').textContent='Najpierw dodaj zdjęcie.';return}
+ const N=$('gNums').value.split(/[\s,;]+/).filter(Boolean),max=Math.max(1,+$('gRows').value)*Math.max(1,+$('gCols').value),dup=N.find((n,i)=>N.indexOf(n)<i);
+ const bad=!N.length?'Wpisz numery próbek.':dup?`Numer ${dup} jest wpisany dwa razy.`:N.length>max?`Numerów jest ${N.length}, a pól w siatce ${max}.`:'';if(bad){$('statP').textContent=bad;return}
+ gridNums=N;corners=[];pending=[];vp.pts=[];vp.draw();$('gSaveRow').hidden=true;$('statP').textContent='Stuknij środek próbki w lewym górnym rogu.'};
+$('gSave').onclick=()=>{$('statP').textContent=`Zapisano ${pending.length} pisaków.`;savePens(pending);$('gStart').value=after(gridNums.at(-1))[0]??'';fillNums();pending=[];$('gSaveRow').hidden=true};
+$('gCancel').onclick=()=>{pending=[];corners=[4,4,4,4];vp.pts=[];vp.draw();$('gSaveRow').hidden=true;$('statP').textContent=''};
+$('fileP').onchange=e=>{if(e.target.files[0]){setMode(pMode);vp.load(e.target.files[0])}};
+$('whiteP').onclick=white(vp,$('statP'));
+vp.onWhite=()=>{
+ if(pMode==='one'){if(vp.pts.length)$('statP').textContent='Biel ustawiona. Próbki zapisane wcześniej się nie zmieniły.';return}
+ if(!$('gSaveRow').hidden){pending=pending.map(([k],i)=>[k,vp.color(vp.pts[i].x,vp.pts[i].y)]);$('statP').textContent='Biel ustawiona, kolory siatki przeliczone.'}
+ else if(corners.length<4)$('statP').textContent=`Biel ustawiona. Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`};
+corners=[4,4,4,4];
+
+function renderPens(){
+ $('count').textContent=allPens().size;
+ $('setBox').innerHTML=SETS.map(s=>`<button data-s="${s.id}" aria-pressed="${s.id===cur}">${s.name} (${inSet(s.id).length})</button>`).join('');
+ $('nrs').innerHTML=after('').map(n=>`<option value="${esc(n)}">${esc(nameOf(cur+':'+n))}</option>`).join('');
+ $('penList').innerHTML=inSet(cur).map(([n,h])=>`<button data-k="${esc(cur+':'+n)}" style="background:${h};color:${fg(h)}" aria-label="${setName(cur)} ${esc(n)}" title="${esc(nameOf(cur+':'+n))}">${esc(n)}</button>`).join('')||'<p class="hint">Brak.</p>';
+ renderResult();renderList();
+}
+$('setBox').onclick=e=>{const s=e.target.dataset.s;if(!s)return;cur=s;setMode(pMode);startNr();renderPens()};
+$('penList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(!markers.has(k)){$('statP').textContent=`Nr ${split(k)[1]} ${nameOf(k)} · kolor z karty producenta`;return}if(b.classList.contains('armed'))delPens([k]);else{$('penList').querySelectorAll('.armed').forEach(x=>x.classList.remove('armed'));b.classList.add('armed');$('statP').textContent=`Nr ${split(k)[1]} ${nameOf(k)} · stuknij ponownie, by usunąć`}};
+$('exp').onclick=()=>{$('io').value=JSON.stringify(Object.fromEntries(inSet(cur).filter(([n])=>markers.has(cur+':'+n))));navigator.clipboard.writeText($('io').value).then(()=>$('statP').textContent='Skopiowano kopię własnych próbek.',()=>{})};
+$('imp').onclick=()=>{try{const o=JSON.parse($('io').value),e=Object.entries(o).filter(([,h])=>/^#[0-9a-f]{6}$/i.test(h)).map(([n,h])=>[cur+':'+n,h.toLowerCase()]);$('statP').textContent=`Wczytano ${e.length} do ${setName(cur)}.`;savePens(e)}catch{$('statP').textContent='Niepoprawny format danych.'}};
+// wp = the set the user was asked about, so switching sets asks again
+let wp='';$('wipe').onclick=()=>{if(wp!==cur){wp=cur;$('wipe').textContent=`Na pewno usunąć ${setName(cur)}?`;setTimeout(()=>{wp='';$('wipe').textContent='Usuń własne próbki zestawu'},3000);return}delPens(inSet(cur).map(([n])=>cur+':'+n).filter(k=>markers.has(k)));wp='';$('wipe').textContent='Usuń własne próbki zestawu'};
+
+// --- tabs ---
+const tab=t=>{$('match').hidden=t!=='m';$('pens').hidden=t!=='p';$('tabMatch').ariaPressed=t==='m';$('tabPens').ariaPressed=t==='p'};
+$('tabMatch').onclick=()=>tab('m');$('tabPens').onclick=()=>tab('p');
+renderPens();
+
+// --- offline ---
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('sw.js').catch(()=>{$('offline').textContent='Nie udało się zapisać aplikacji do pracy offline. Odśwież stronę z włączonym internetem.'});
+ navigator.serviceWorker.ready.then(()=>{$('offline').textContent='Gotowa do pracy offline.'});
+}
+}
+</script>
+</body>
+</html>

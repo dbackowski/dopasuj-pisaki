@@ -49,7 +49,8 @@ h2{font-size:20px;margin:28px 0 8px}
 .pens button.armed{outline:3px solid var(--acc);outline-offset:1px}
 table{width:100%;border-collapse:collapse}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
-td .chip{width:32px;height:32px}
+td .chip{width:32px;height:32px}td .m{gap:6px}#list td,#list th{padding-inline:3px;vertical-align:top}#list [aria-label=Usuń]{width:36px;padding:0}
+.alt{display:flex;gap:4px;margin-top:6px}.alt button{width:42px;padding:0;font-size:13px;font-weight:700;flex:none}
 details{margin:24px 0}
 summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
@@ -70,6 +71,7 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <div class="row">
 <label class="btn pri">Zdjęcie palety<input type="file" id="fileM" accept="image/*"></label>
 <button id="whiteM">Ustaw biel</button>
+<button id="blackM">Ustaw czerń</button>
 <label class="btn"><input type="checkbox" id="palMode" checked> Cała paleta</label>
 </div>
 <div id="palBox" hidden>
@@ -85,6 +87,7 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <div id="result"></div>
 <h2>Lista dopasowań</h2>
 <p class="hint" id="listHint">Wpisz numer z kolorowanki i dodaj kolor do listy albo włącz „Cała paleta”.</p>
+<p class="hint" id="altHint" hidden>U góry jest wybrany pisak, pod nim dwa inne podobne. Stuknij mniejszy kafelek, żeby go wybrać.</p>
 <table id="list"></table>
 <div class="row"><button id="copyList">Kopiuj listę</button><button id="clearList">Wyczyść listę</button></div>
 </section>
@@ -92,9 +95,11 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <section id="pens" hidden>
 <div class="row" id="setBox"></div>
 <p class="hint">Najlepiej: pomaluj każdym pisakiem kwadracik na kartce (z numerem), zrób zdjęcie przy tym samym świetle co kolorowankę. Kolor skuwki często różni się od koloru na papierze. Długopisem żelowym zamaluj próbkę gęsto, bez prześwitów.</p>
+<p class="hint">Na każdej kartce zrób też próbkę czarnym pisakiem. Po dodaniu zdjęcia ustaw biel i czerń, a dopiero potem odczytuj próbki. Kolory z palety są wyrównywane do czerni, więc próbki bez tego wychodzą za jasne i pasują gorzej.</p>
 <div class="row">
 <label class="btn pri">Zdjęcie karty kolorów<input type="file" id="fileP" accept="image/*"></label>
 <button id="whiteP">Ustaw biel</button>
+<button id="blackP">Ustaw czerń</button>
 </div>
 <div class="row">
 <button id="modeOne" aria-pressed="true">Pojedynczo</button>
@@ -130,17 +135,25 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 // --- palette reader; kept in this file so that an update can never mix two versions of the code ---
 const lin=c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4,gam=c=>255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055);
 
+const lum=v=>.2126*lin(v[0])+.7152*lin(v[1])+.0722*lin(v[2]);
+const looksBlack=v=>Math.max(...v)<=125&&Math.max(...v)-Math.min(...v)<=25;
+// was: how light the photo shows black (0-1). Returns the function that corrects one [r,g,b] of that photo.
+// Palettes, single taps and own pen swatches must all use it: a corrected colour matched to an uncorrected one finds the wrong pen.
+const blackCurve=was=>{const BLACK=.06,p=Math.max(1,Math.log(BLACK)/Math.log(Math.max(1e-3,Math.min(.21,was)))); // BLACK: tuned on three photos of one palette
+ return v=>v.map(c=>gam(lin(c)**p))};
+const INK='#1d1d1d'; // what the black swatch itself becomes
+
 // Phones lift the shadows and glossy ink reflects the room, so printed black comes out grey and every colour too light.
 // Takes the darkest neutral swatch as black. The others are darkened by one curve, only as far as a good daylight
 // photo has them (stronger turned dark browns black too); never lightens.
 // Changes cells in place; returns how light that black was before (0-1), or null when no swatch looks black.
 function fixBlack(cells){
- const rgb=cells.map(c=>[1,3,5].map(i=>parseInt(c.hex.slice(i,i+2),16))),lum=v=>.2126*lin(v[0])+.7152*lin(v[1])+.0722*lin(v[2]);
- const dark=rgb.map((v,i)=>[lum(v),i]).filter(([,i])=>Math.max(...rgb[i])<=125&&Math.max(...rgb[i])-Math.min(...rgb[i])<=25).sort((a,b)=>a[0]-b[0]);
+ const rgb=cells.map(c=>[1,3,5].map(i=>parseInt(c.hex.slice(i,i+2),16)));
+ const dark=rgb.map((v,i)=>[lum(v),i]).filter(([,i])=>looksBlack(rgb[i])).sort((a,b)=>a[0]-b[0]);
  if(!dark.length)return null;
- const[was,at]=dark[0],BLACK=.06,p=Math.max(1,Math.log(BLACK)/Math.log(Math.max(1e-3,was))); // BLACK: tuned on three photos of one palette
- cells.forEach((c,i)=>{c.hex='#'+rgb[i].map(v=>Math.round(gam(lin(v)**p)).toString(16).padStart(2,'0')).join('')});
- cells[at].hex='#1d1d1d';
+ const[was,at]=dark[0],fix=blackCurve(was);
+ cells.forEach((c,i)=>{c.hex='#'+fix(rgb[i]).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')});
+ cells[at].hex=INK;
  return was;
 }
 
@@ -250,10 +263,10 @@ const delPens=ks=>{for(const k of ks)markers.delete(k);renderPens();keep()};
 // --- photo view with tap sampling and white balance ---
 function view(cv,empty,stat,onTap){
  const ctx=cv.getContext('2d'),src=document.createElement('canvas'),sctx=src.getContext('2d',{willReadFrequently:true});
- const v={img:null,white:null,pts:[],mode:'pick'};
+ const v={img:null,white:null,black:null,pts:[],mode:'pick'};
  v.load=f=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height));
   cv.width=src.width=Math.round(im.width*k);cv.height=src.height=Math.round(im.height*k);
-  sctx.drawImage(im,0,0,src.width,src.height);v.img=im;v.white=null;v.mode='pick';v.pts=[];cv.hidden=false;empty.hidden=true;v.draw();stat.textContent='';v.onLoad?.()};
+  sctx.drawImage(im,0,0,src.width,src.height);v.img=im;v.white=v.black=null;v.mode='pick';v.pts=[];cv.hidden=false;empty.hidden=true;v.draw();stat.textContent='';v.onLoad?.()};
   im.onerror=()=>{stat.textContent='Nie udało się otworzyć tego zdjęcia. Spróbuj innego (JPG lub PNG).'};
   im.src=URL.createObjectURL(f)};
  v.draw=()=>{if(!v.img)return;ctx.drawImage(src,0,0);const r=Math.max(5,cv.width/120);ctx.lineWidth=r/2.5;
@@ -264,19 +277,50 @@ function view(cv,empty,stat,onTap){
  v.sample=(x,y)=>{const r=Math.max(2,Math.round(cv.width/250)),at=(p,size)=>Math.max(0,Math.min(size-2*r-1,Math.round(p)-r)),d=sctx.getImageData(at(x,src.width),at(y,src.height),2*r+1,2*r+1).data,c=[[],[],[]];
   for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)c[k].push(d[i+k]);
   return c.map(a=>lin(a.sort((p,q)=>p-q)[a.length>>1]))}; // linear rgb
- v.color=(x,y)=>{const s=v.sample(x,y),w=v.white;return hex(s.map((c,i)=>gam(Math.min(1,w?c/Math.max(w[i],1e-3):c))))};
+ const balance=s=>s.map((c,i)=>gam(Math.min(1,v.white?c/Math.max(v.white[i],1e-3):c)));
+ v.color=(x,y)=>{const c=balance(v.sample(x,y));if(!v.black)return hex(c);
+  const was=lum(balance(v.black));return looksBlack(c)&&lum(c)<=was*1.1?INK:hex(blackCurve(was)(c))};
  cv.addEventListener('click',e=>{if(!v.img)return;const x=e.offsetX*cv.width/cv.clientWidth,y=e.offsetY*cv.height/cv.clientHeight;
-  if(v.mode==='white'){v.white=v.sample(x,y);v.mode='pick';stat.textContent='Biel ustawiona.';v.onWhite();return}
+  if(v.mode==='white'){v.white=v.sample(x,y);v.mode='pick';v.onLevel('Biel ustawiona');return}
+  if(v.mode==='black'){const s=v.sample(x,y);if(!looksBlack(balance(s))){stat.textContent='To miejsce nie wygląda na czarne. Stuknij środek czarnego pola.';return}
+   v.black=s;v.mode='pick';v.onLevel('Czerń ustawiona');return}
   onTap(x,y)});
  return v;
 }
-const white=(v,stat)=>()=>{if(!v.img){stat.textContent='Najpierw dodaj zdjęcie.';return}v.mode='white';stat.textContent='Stuknij w czystą białą kartkę.'};
+const level=(v,stat,mode,ask)=>()=>{if(!v.img){stat.textContent='Najpierw dodaj zdjęcie.';return}v.mode=mode;stat.textContent=ask};
+const white=(v,stat)=>level(v,stat,'white','Stuknij w czystą białą kartkę.'),black=(v,stat)=>level(v,stat,'black','Stuknij środek czarnego pola lub próbki czarnego pisaka.');
 
 // --- match tab ---
 let picked=null,list=[];
 try{list=JSON.parse(localStorage.matchList||'[]')}catch{}
 const saveList=()=>{try{localStorage.matchList=JSON.stringify(list)}catch{}};
 const nearest=(h,s,k=3)=>{const a=lab(h);return inSet(s).map(([n,c])=>({n,c,d:dist(a,lab(c)),nm:nameOf(s+':'+n)})).sort((x,y)=>x.d-y.d).slice(0,k)};
+// Shares the pens of set s out over the palette fields, so that similar fields get different pens (Hungarian method,
+// least total distance). A field takes another pen than its nearest only if that is at most SPARE worse; otherwise it shares.
+const SPARE=3; // one step of quality()
+function shareOut(hexes,s){
+ const pens=inSet(s).map(([n,c])=>[n,lab(c)]),n=hexes.length,m=pens.length+n;if(!pens.length)return hexes.map(()=>null);
+ const D=hexes.map(h=>{const a=lab(h);return pens.map(([,l])=>dist(a,l))}),best=D.map(d=>Math.min(...d));
+ const cost=(i,j)=>j<pens.length?D[i][j]:j-pens.length===i?best[i]+SPARE:1e6; // the last n columns: field i shares its nearest pen
+ const u=Array(n+1).fill(0),v=Array(m+1).fill(0),row=Array(m+1).fill(0),way=Array(m+1).fill(0);
+ for(let i=1;i<=n;i++){
+  row[0]=i;let j0=0;const min=Array(m+1).fill(Infinity),done=Array(m+1).fill(false);
+  do{done[j0]=true;const i0=row[j0];let step=Infinity,j1=0;
+   for(let j=1;j<=m;j++)if(!done[j]){const c=cost(i0-1,j-1)-u[i0]-v[j];if(c<min[j]){min[j]=c;way[j]=j0}if(min[j]<step){step=min[j];j1=j}}
+   for(let j=0;j<=m;j++)if(done[j]){u[row[j]]+=step;v[j]-=step}else min[j]-=step;
+   j0=j1}while(row[j0]);
+  do{const j1=way[j0];row[j0]=row[j1];j0=j1}while(j0)}
+ const out=[];for(let j=1;j<=m;j++)if(row[j]){const i=row[j]-1;out[i]=pens[j<=pens.length?j-1:D[i].indexOf(best[i])][0]}
+ return out;
+}
+// For every list row the pens to show, the chosen one first. The user's own choice (r.s) wins and never changes other rows.
+// Only fields read together as a palette are shared out; colours added one by one keep their nearest pen.
+function proposals(s){
+ const pal=list.filter(r=>'g'in r),auto=new Map(shareOut(pal.map(r=>r.h),s).map((n,i)=>[pal[i],n]));
+ const rows=list.map(r=>{const all=nearest(r.h,s,Infinity),get=n=>all.find(m=>m.n===n),first=get(auto.get(r))??all[0],own=get(r.s?.[s]);
+  const opts=[first,...all.filter(m=>m!==first).slice(0,2)],pick=own??first;return[pick,...opts.filter(m=>m!==pick).slice(0,2)]});
+ return rows.map((o,i)=>({opts:o,same:list.filter((_,j)=>j!==i&&rows[j][0]?.n===o[0]?.n).map(r=>r.p)}));
+}
 const used=()=>SETS.filter(s=>inSet(s.id).length);
 const chip=m=>`<span class="chip" style="background:${m.c};color:${fg(m.c)}">${esc(m.n)}</span>`;
 const far=d=>d>=6?'brak bliskiego koloru':'';
@@ -308,29 +352,31 @@ function readAll(){
 }
 $('palBlack').onchange=()=>{if(ends.length===2)readAll()};
 $('palLabels').addEventListener('input',()=>{typed=true});
-const askFirst=()=>{ends=[];vm.pts=[];vm.draw();$('palBox').hidden=!$('palMode').checked;
+const askFirst=()=>{ends=[];vm.pts=[];vm.mode='pick';vm.draw();$('palBox').hidden=!$('palMode').checked;$('whiteM').hidden=$('blackM').hidden=$('palMode').checked;
  $('statM').textContent=!vm.img?'':$('palMode').checked?`Stuknij środek pierwszego pola palety (${labels()[0]??''}).`:'Stuknij kolor. Żeby odczytać wszystkie pola naraz, zaznacz „Cała paleta”.'};
 $('palLabels').oninput=$('palMode').onchange=vm.onLoad=askFirst;askFirst();
 function renderResult(){
  if(!picked){$('result').innerHTML='';return}
  const sets=used();
  $('result').innerHTML=`<div class="res"><div class="big" style="background:${picked}"></div><div>
- ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id,sets.length>1?2:3).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Brak zapisanych pisaków. Dodaj je w zakładce „Moje pisaki”.</p>'}
+ ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Brak zapisanych pisaków. Dodaj je w zakładce „Moje pisaki”.</p>'}
  <div class="row"><input id="palNr" placeholder="Nr na kolorowance" aria-label="Numer na kolorowance" inputmode="numeric" style="width:11em"><button class="pri" id="addList">Dodaj do listy</button></div></div></div>`;
  $('addList').onclick=()=>{list.push({p:$('palNr').value.trim()||String(list.length+1),h:picked});list.sort((a,b)=>byNum(a.p,b.p));saveList();renderList();$('statM').textContent='Dodano. Stuknij kolejny kolor.'};
 }
 function renderList(){
  $('listHint').hidden=!!list.length;
- const sets=used();
+ const sets=used(),P=sets.map(s=>proposals(s.id));
+ const cell=(s,i,{opts:[b,...more],same})=>`<td><span class="m">${chip(b)}<span class="q">${[esc(b.nm),far(b.d),same.length?'też pole '+esc(same.join(', ')):''].filter(Boolean).join('<br>')}</span></span>${more.length?`<div class="alt">${more.map(m=>`<button data-i="${i}" data-s="${s.id}" data-n="${esc(m.n)}" style="background:${m.c};color:${fg(m.c)}" title="${esc(m.nm)}" aria-label="Pole ${esc(list[i].p)}: wybierz ${s.name} ${esc(m.n)} ${esc(m.nm)}">${esc(m.n)}</button>`).join('')}</div>`:''}</td>`;
  $('list').innerHTML=list.length?`<tr><th>Nr</th><th>Kolor</th>${sets.map(s=>`<th>${s.name}</th>`).join('')}<th></th></tr>`+list.map((r,i)=>
-  `<tr><td><b>${esc(r.p)}</b></td><td><span class="chip" style="background:${r.h}"></span>${r.g?'<span class="q">odblask</span>':''}</td>${sets.map(s=>{const b=nearest(r.h,s.id,1)[0];return`<td>${b?`<span class="m">${chip(b)}<span class="q">${[esc(b.nm),far(b.d)].filter(Boolean).join('<br>')}</span></span>`:'–'}</td>`}).join('')}<td><button data-i="${i}" aria-label="Usuń">✕</button></td></tr>`).join(''):'';
+  `<tr><td><b>${esc(r.p)}</b></td><td><span class="chip" style="background:${r.h}"></span>${r.g?'<span class="q">odblask</span>':''}</td>${sets.map((s,k)=>cell(s,i,P[k][i])).join('')}<td><button data-i="${i}" aria-label="Usuń">✕</button></td></tr>`).join(''):'';
+ $('altHint').hidden=!list.length;
 }
-$('list').onclick=e=>{const i=e.target.dataset.i;if(i!=null){list.splice(+i,1);saveList();renderList()}};
-$('copyList').onclick=()=>{const t=list.map(r=>`${r.p} → `+used().map(s=>{const b=nearest(r.h,s.id,1)[0];return`${s.name} ${b.n}${far(b.d)&&` (${far(b.d)})`}`}).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
+$('list').onclick=e=>{const{i,s,n}=e.target.dataset;if(i==null)return;if(s)list[i].s={...list[i].s,[s]:n};else list.splice(+i,1);saveList();renderList()};
+$('copyList').onclick=()=>{const sets=used(),P=sets.map(s=>proposals(s.id)),t=list.map((r,i)=>`${r.p} → `+sets.map((s,k)=>{const b=P[k][i].opts[0];return`${s.name} ${b.n}${far(b.d)&&` (${far(b.d)})`}`}).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
 let clr=0;$('clearList').onclick=()=>{if(!clr){clr=1;$('clearList').textContent='Na pewno?';setTimeout(()=>{clr=0;$('clearList').textContent='Wyczyść listę'},3000);return}list=[];saveList();renderList();clr=0;$('clearList').textContent='Wyczyść listę'};
 $('fileM').onchange=e=>{if(e.target.files[0]){ends=[];typed=false;vm.load(e.target.files[0])}};
-$('whiteM').onclick=white(vm,$('statM'));
-vm.onWhite=()=>{if($('palMode').checked||!vm.pts.length)return;picked=vm.color(vm.pts[0].x,vm.pts[0].y);renderResult();$('statM').textContent='Biel ustawiona, wynik przeliczony.'};
+$('whiteM').onclick=white(vm,$('statM'));$('blackM').onclick=black(vm,$('statM'));
+vm.onLevel=what=>{$('statM').textContent=what+'.';if(!vm.pts.length)return;picked=vm.color(vm.pts[0].x,vm.pts[0].y);renderResult();$('statM').textContent=what+', wynik przeliczony.'};
 
 // --- pens tab ---
 let pMode='one',corners=[],pending=[],gridNums=[];
@@ -341,16 +387,17 @@ const fillNums=()=>{const n=$('gStart').value.trim();$('gNums').value=n?[n,...af
 // continue after the last own swatch of the set, or start from the first number
 const startNr=()=>{const own=after('',[...markers.keys()]).at(-1)??'';$('oneNr').value=$('gStart').value=after(own)[0]??after('')[0]??'';showNr();fillNums()};
 $('oneNr').oninput=showNr;$('gStart').oninput=$('gRows').oninput=$('gCols').oninput=fillNums;
+const noBlack=()=>vp.black?'':' Czerń nie jest ustawiona, więc kolory mogą być za jasne.';
 const cornerNames=['lewym górnym','prawym górnym','prawym dolnym','lewym dolnym'];
 const vp=view($('cvP'),$('emptyP'),$('statP'),(x,y)=>{
- if(pMode==='one'){const n=$('oneNr').value.trim();if(!n){$('statP').textContent='Najpierw wpisz numer pisaka.';return}const h=vp.color(x,y),nx=after(n)[0]??'';vp.pts=[{x,y}];vp.draw();$('oneNr').value=nx;showNr();$('statP').textContent=`Zapisano ${setName(cur)} nr ${n}.${nx?'':' To był ostatni numer z karty.'}`;savePens([[cur+':'+n,h]]);return}
+ if(pMode==='one'){const n=$('oneNr').value.trim();if(!n){$('statP').textContent='Najpierw wpisz numer pisaka.';return}const h=vp.color(x,y),nx=after(n)[0]??'';vp.pts=[{x,y}];vp.draw();$('oneNr').value=nx;showNr();$('statP').textContent=`Zapisano ${setName(cur)} nr ${n}.${nx?'':' To był ostatni numer z karty.'}${noBlack()}`;savePens([[cur+':'+n,h]]);return}
  if(corners.length>=4)return;
  corners.push({x,y});vp.pts=[...corners];vp.draw();
  if(corners.length<4){$('statP').textContent=`Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`;return}
  const R=Math.max(1,+$('gRows').value),C=Math.max(1,+$('gCols').value),[tl,tr,br,bl]=corners,L=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
  pending=[];vp.pts=[];
  for(let r=0;r<R;r++)for(let c=0;c<C&&r*C+c<gridNums.length;c++){const u=C>1?c/(C-1):0,v=R>1?r/(R-1):0,p=L(L(tl,tr,u),L(bl,br,u),v);vp.pts.push(p);pending.push([cur+':'+gridNums[r*C+c],vp.color(p.x,p.y)])}
- vp.draw();$('statP').textContent='Sprawdź, czy kropki leżą na próbkach.';
+ vp.draw();$('statP').textContent='Sprawdź, czy kropki leżą na próbkach.'+noBlack();
  $('gSave').textContent=`Zapisz ${pending.length} kolorów ${setName(cur)} (nr ${gridNums[0]}–${gridNums.at(-1)})`;$('gSaveRow').hidden=false;
 });
 const setMode=m=>{pMode=m;$('modeOne').ariaPressed=m==='one';$('modeGrid').ariaPressed=m==='grid';$('oneBox').hidden=m!=='one';$('gridBox').hidden=m!=='grid';corners=[4,4,4,4];$('gSaveRow').hidden=true;vp.pts=[];vp.draw();$('statP').textContent=''};
@@ -363,11 +410,12 @@ $('gGo').onclick=()=>{if(!vp.img){$('statP').textContent='Najpierw dodaj zdjęci
 $('gSave').onclick=()=>{$('statP').textContent=`Zapisano ${pending.length} pisaków.`;savePens(pending);$('gStart').value=after(gridNums.at(-1))[0]??'';fillNums();pending=[];$('gSaveRow').hidden=true};
 $('gCancel').onclick=()=>{pending=[];corners=[4,4,4,4];vp.pts=[];vp.draw();$('gSaveRow').hidden=true;$('statP').textContent=''};
 $('fileP').onchange=e=>{if(e.target.files[0]){setMode(pMode);vp.load(e.target.files[0])}};
-$('whiteP').onclick=white(vp,$('statP'));
-vp.onWhite=()=>{
- if(pMode==='one'){if(vp.pts.length)$('statP').textContent='Biel ustawiona. Próbki zapisane wcześniej się nie zmieniły.';return}
- if(!$('gSaveRow').hidden){pending=pending.map(([k],i)=>[k,vp.color(vp.pts[i].x,vp.pts[i].y)]);$('statP').textContent='Biel ustawiona, kolory siatki przeliczone.'}
- else if(corners.length<4)$('statP').textContent=`Biel ustawiona. Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`};
+$('whiteP').onclick=white(vp,$('statP'));$('blackP').onclick=black(vp,$('statP'));
+vp.onLevel=what=>{
+ $('statP').textContent=what+'.';
+ if(pMode==='one'){if(vp.pts.length)$('statP').textContent=what+'. Próbki zapisane wcześniej się nie zmieniły.';return}
+ if(!$('gSaveRow').hidden){pending=pending.map(([k],i)=>[k,vp.color(vp.pts[i].x,vp.pts[i].y)]);$('statP').textContent=what+', kolory siatki przeliczone.'}
+ else if(corners.length<4)$('statP').textContent=`${what}. Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`};
 corners=[4,4,4,4];
 
 function renderPens(){

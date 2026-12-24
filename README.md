@@ -12,9 +12,9 @@ Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbl
 
 ## Jak używać
 
-- **Jeden kolor:** dodaj zdjęcie palety, odznacz „Cała paleta”, wybierz „Ustaw biel” i stuknij czystą kartkę, a potem stuknij kolor.
-- **Cała paleta:** zostaw zaznaczone „Cała paleta” i stuknij środek pierwszego i ostatniego pola. Liczbę pól aplikacja ustali sama. Sprawdź, czy kropki leżą na polach i czy oznaczenia się zgadzają.
-- **Własne próbki:** w zakładce „Moje pisaki” możesz zastąpić kolory fabryczne kolorami ze zdjęcia własnej kartki z próbkami. Dopasowanie będzie wtedy dokładniejsze.
+- **Jeden kolor:** dodaj zdjęcie palety, odznacz „Cała paleta”, wybierz „Ustaw biel” i stuknij czystą kartkę, a potem stuknij kolor. Jeśli na zdjęciu jest czarne pole, użyj też „Ustaw czerń”.
+- **Cała paleta:** zostaw zaznaczone „Cała paleta” i stuknij środek pierwszego i ostatniego pola. Liczbę pól aplikacja ustali sama. Sprawdź, czy kropki leżą na polach i czy oznaczenia się zgadzają. Podobne pola dostają różne pisaki, jeśli kolor na tym wyraźnie nie traci. Pod wybranym pisakiem są dwa inne podobne: stuknij, żeby zamienić.
+- **Własne próbki:** w zakładce „Moje pisaki” możesz zastąpić kolory fabryczne kolorami ze zdjęcia własnej kartki z próbkami. Dopasowanie będzie wtedy dokładniejsze. Na każdej kartce zrób też próbkę czarnym pisakiem i przed odczytem ustaw biel i czerń. Próbki zapisane w starszej wersji, bez ustawionej czerni, najlepiej odczytać jeszcze raz.
 
 ## Dobrze wiedzieć
 

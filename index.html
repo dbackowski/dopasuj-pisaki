@@ -70,7 +70,7 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <div class="row">
 <label class="btn pri">Zdjęcie palety<input type="file" id="fileM" accept="image/*"></label>
 <button id="whiteM">Ustaw biel</button>
-<label class="btn"><input type="checkbox" id="palMode"> Cała paleta</label>
+<label class="btn"><input type="checkbox" id="palMode" checked> Cała paleta</label>
 </div>
 <div id="palBox" hidden>
 <label class="hint" for="palLabels">Oznaczenia pól po kolei (bez spacji: każdy znak to jedno pole; ze spacjami: każde słowo to jedno pole)</label>
@@ -164,7 +164,7 @@ function view(cv,empty,stat,onTap){
  const v={img:null,white:null,pts:[],mode:'pick'};
  v.load=f=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height));
   cv.width=src.width=Math.round(im.width*k);cv.height=src.height=Math.round(im.height*k);
-  sctx.drawImage(im,0,0,src.width,src.height);v.img=im;v.white=null;v.mode='pick';v.pts=[];cv.hidden=false;empty.hidden=true;v.draw();stat.textContent=''};
+  sctx.drawImage(im,0,0,src.width,src.height);v.img=im;v.white=null;v.mode='pick';v.pts=[];cv.hidden=false;empty.hidden=true;v.draw();stat.textContent='';v.onLoad?.()};
   im.onerror=()=>{stat.textContent='Nie udało się otworzyć tego zdjęcia. Spróbuj innego (JPG lub PNG).'};
   im.src=URL.createObjectURL(f)};
  v.draw=()=>{if(!v.img)return;ctx.drawImage(src,0,0);const r=Math.max(5,cv.width/120);ctx.lineWidth=r/2.5;
@@ -219,7 +219,9 @@ function readAll(){
 }
 $('palBlack').onchange=()=>{if(ends.length===2)readAll()};
 $('palLabels').addEventListener('input',()=>{typed=true});
-$('palLabels').oninput=$('palMode').onchange=()=>{ends=[];vm.pts=[];vm.draw();$('palBox').hidden=!$('palMode').checked;$('statM').textContent=$('palMode').checked?`Stuknij środek pierwszego pola (${labels()[0]??''}).`:''};
+const askFirst=()=>{ends=[];vm.pts=[];vm.draw();$('palBox').hidden=!$('palMode').checked;
+ $('statM').textContent=!vm.img?'':$('palMode').checked?`Stuknij środek pierwszego pola palety (${labels()[0]??''}).`:'Stuknij kolor. Żeby odczytać wszystkie pola naraz, zaznacz „Cała paleta”.'};
+$('palLabels').oninput=$('palMode').onchange=vm.onLoad=askFirst;askFirst();
 function renderResult(){
  if(!picked){$('result').innerHTML='';return}
  const sets=used();

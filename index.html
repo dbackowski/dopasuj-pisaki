@@ -138,7 +138,8 @@ const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lab=h=>{const[r,g,b]=rgbOf(h).map(lin);
  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
  return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
-const dist=(a,b)=>100*Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+// lightness counts half (lamps and phones change it most), hue double (olive must not turn brown), saturation once
+const dist=(a,b)=>{const c=Math.hypot(a[1],a[2])-Math.hypot(b[1],b[2]);return 100*Math.sqrt((a[0]-b[0])**2/4+4*((a[1]-b[1])**2+(a[2]-b[2])**2)-3*c*c)};
 const fg=h=>lab(h)[0]>.65?'#111':'#fff';
 const byNum=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 
@@ -189,7 +190,8 @@ const saveList=()=>{try{localStorage.matchList=JSON.stringify(list)}catch{}};
 const nearest=(h,s,k=3)=>{const a=lab(h);return inSet(s).map(([n,c])=>({n,c,d:dist(a,lab(c)),nm:nameOf(s+':'+n)})).sort((x,y)=>x.d-y.d).slice(0,k)};
 const used=()=>SETS.filter(s=>inSet(s.id).length);
 const chip=m=>`<span class="chip" style="background:${m.c};color:${fg(m.c)}">${esc(m.n)}</span>`;
-const quality=d=>d<3?'bardzo podobny':d<6?'bardzo blisko':d<12?'blisko':'przybliżony';
+const far=d=>d>=6?'brak bliskiego koloru':'';
+const quality=d=>d<3?'bardzo podobny':d<6?'bardzo blisko':d<11?'blisko':'przybliżony';
 let ends=[];
 const labels=()=>{const t=$('palLabels').value.trim();return /[\s,;]/.test(t)?t.split(/[\s,;]+/).filter(Boolean):Array.from(t)};
 const vm=view($('cvM'),$('emptyM'),$('statM'),(x,y)=>{
@@ -222,10 +224,10 @@ function renderList(){
  $('listHint').hidden=!!list.length;
  const sets=used();
  $('list').innerHTML=list.length?`<tr><th>Nr</th><th>Kolor</th>${sets.map(s=>`<th>${s.name}</th>`).join('')}<th></th></tr>`+list.map((r,i)=>
-  `<tr><td><b>${esc(r.p)}</b></td><td><span class="chip" style="background:${r.h}"></span>${r.g?'<span class="q">odblask</span>':''}</td>${sets.map(s=>{const b=nearest(r.h,s.id,1)[0];return`<td>${b?`<span class="m">${chip(b)}<span class="q">${esc(b.nm)}</span></span>`:'–'}</td>`}).join('')}<td><button data-i="${i}" aria-label="Usuń">✕</button></td></tr>`).join(''):'';
+  `<tr><td><b>${esc(r.p)}</b></td><td><span class="chip" style="background:${r.h}"></span>${r.g?'<span class="q">odblask</span>':''}</td>${sets.map(s=>{const b=nearest(r.h,s.id,1)[0];return`<td>${b?`<span class="m">${chip(b)}<span class="q">${[esc(b.nm),far(b.d)].filter(Boolean).join('<br>')}</span></span>`:'–'}</td>`}).join('')}<td><button data-i="${i}" aria-label="Usuń">✕</button></td></tr>`).join(''):'';
 }
 $('list').onclick=e=>{const i=e.target.dataset.i;if(i!=null){list.splice(+i,1);saveList();renderList()}};
-$('copyList').onclick=()=>{const t=list.map(r=>`${r.p} → `+used().map(s=>`${s.name} ${nearest(r.h,s.id,1)[0].n}`).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
+$('copyList').onclick=()=>{const t=list.map(r=>`${r.p} → `+used().map(s=>{const b=nearest(r.h,s.id,1)[0];return`${s.name} ${b.n}${far(b.d)&&` (${far(b.d)})`}`}).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
 let clr=0;$('clearList').onclick=()=>{if(!clr){clr=1;$('clearList').textContent='Na pewno?';setTimeout(()=>{clr=0;$('clearList').textContent='Wyczyść listę'},3000);return}list=[];saveList();renderList();clr=0;$('clearList').textContent='Wyczyść listę'};
 $('fileM').onchange=e=>{if(e.target.files[0]){ends=[];vm.load(e.target.files[0])}};
 $('whiteM').onclick=white(vm,$('statM'));

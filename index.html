@@ -295,13 +295,13 @@ let picked=null,list=[];
 try{list=JSON.parse(localStorage.matchList||'[]')}catch{}
 const saveList=()=>{try{localStorage.matchList=JSON.stringify(list)}catch{}};
 const nearest=(h,s,k=3)=>{const a=lab(h);return inSet(s).map(([n,c])=>({n,c,d:dist(a,lab(c)),nm:nameOf(s+':'+n)})).sort((x,y)=>x.d-y.d).slice(0,k)};
-// Shares the pens of set s out over the palette fields, so that similar fields get different pens (Hungarian method,
-// least total distance). A field takes another pen than its nearest only if that is at most SPARE worse; otherwise it shares.
-const SPARE=3; // one step of quality()
+// Shares the pens of set s out over the palette fields: every number is another colour, so every field gets another pen
+// (Hungarian method, least sum of squared distances, so that no single field pays for the others).
+// Fields share a pen only when the set has fewer pens than there are fields.
 function shareOut(hexes,s){
  const pens=inSet(s).map(([n,c])=>[n,lab(c)]),n=hexes.length,m=pens.length+n;if(!pens.length)return hexes.map(()=>null);
  const D=hexes.map(h=>{const a=lab(h);return pens.map(([,l])=>dist(a,l))}),best=D.map(d=>Math.min(...d));
- const cost=(i,j)=>j<pens.length?D[i][j]:j-pens.length===i?best[i]+SPARE:1e6; // the last n columns: field i shares its nearest pen
+ const cost=(i,j)=>j<pens.length?D[i][j]**2:j-pens.length===i?1e6:1e9; // the last n columns: no pen left, field i shares its nearest
  const u=Array(n+1).fill(0),v=Array(m+1).fill(0),row=Array(m+1).fill(0),way=Array(m+1).fill(0);
  for(let i=1;i<=n;i++){
   row[0]=i;let j0=0;const min=Array(m+1).fill(Infinity),done=Array(m+1).fill(false);
@@ -314,7 +314,7 @@ function shareOut(hexes,s){
  return out;
 }
 // For every list row the pens to show, the chosen one first. The user's own choice (r.s) wins and never changes other rows.
-// Only fields read together as a palette are shared out; colours added one by one keep their nearest pen.
+// Only fields read together as a palette are shared out; colours added one by one take the nearest pen not used yet (see addList).
 function proposals(s){
  const pal=list.filter(r=>'g'in r),auto=new Map(shareOut(pal.map(r=>r.h),s).map((n,i)=>[pal[i],n]));
  const rows=list.map(r=>{const all=nearest(r.h,s,Infinity),get=n=>all.find(m=>m.n===n),first=get(auto.get(r))??all[0],own=get(r.s?.[s]);
@@ -361,7 +361,9 @@ function renderResult(){
  $('result').innerHTML=`<div class="res"><div class="big" style="background:${picked}"></div><div>
  ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Brak zapisanych pisaków. Dodaj je w zakładce „Moje pisaki”.</p>'}
  <div class="row"><input id="palNr" placeholder="Nr na kolorowance" aria-label="Numer na kolorowance" inputmode="numeric" style="width:11em"><button class="pri" id="addList">Dodaj do listy</button></div></div></div>`;
- $('addList').onclick=()=>{list.push({p:$('palNr').value.trim()||String(list.length+1),h:picked});list.sort((a,b)=>byNum(a.p,b.p));saveList();renderList();$('statM').textContent='Dodano. Stuknij kolejny kolor.'};
+ $('addList').onclick=()=>{const e={p:$('palNr').value.trim()||String(list.length+1),h:picked};
+  for(const{id}of used()){const taken=new Set(proposals(id).map(x=>x.opts[0].n)),near=nearest(picked,id,Infinity),free=near.find(m=>!taken.has(m.n));if(free&&free!==near[0])e.s={...e.s,[id]:free.n}}
+  list.push(e);list.sort((a,b)=>byNum(a.p,b.p));saveList();renderList();$('statM').textContent='Dodano. Stuknij kolejny kolor.'};
 }
 function renderList(){
  $('listHint').hidden=!!list.length;

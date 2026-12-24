@@ -15,18 +15,20 @@ function fixBlack(cells){
 }
 
 // Finds the n swatches of a printed palette strip and reads their colours.
-// im: ImageData, a/b: taps on (or near) the first and last swatch, n: number of swatches.
+// im: ImageData, a/b: taps on (or near) the first and last swatch, count: number of swatches (left out: found from the photo).
 // Returns [{x,y,quad,hex,glare}] in order; glare = lamp or flash reflection, so hex is too light.
 // Swatches may have uneven widths (bent page, perspective):
 // the boundaries are found from the paper gaps between them, not from equal spacing.
-function readPalette(im,a,b,n){
- const {data,width:W,height:H}=im,len=Math.hypot(b.x-a.x,b.y-a.y),p=len/(n-1);
+function readPalette(im,a,b,count){
+ const {data,width:W,height:H}=im,len=Math.hypot(b.x-a.x,b.y-a.y);
  const ux=(b.x-a.x)/len,uy=(b.y-a.y)/len; // along the strip; across it is (-uy,ux)
  const at=(t,s)=>{const x=Math.round(a.x+ux*t-uy*s),y=Math.round(a.y+uy*t+ux*s);return x<0||y<0||x>=W||y>=H?-1:(y*W+x)*4};
  const low=(t,s)=>{const i=at(t,s);return i<0?0:Math.min(data[i],data[i+1],data[i+2])}; // paper is high in every channel
  const pct=(v,q)=>v.sort((x,y)=>x-y)[Math.min(v.length-1,Math.floor(v.length*q))];
  const med=v=>pct([...v],.5),clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 
+ const chain=n=>{
+ const p=len/(n-1);
  // 1. how paper-like each cut across the strip is (1 = paper)
  const Q=20,st=p/Q,pad=2*Q,N=Math.round((n-1)*Q)+2*pad+1,raw=[];
  for(let k=0;k<N;k++){const v=[];for(let s=-.35;s<=.351;s+=.05)v.push(low((k-pad)*st,s*p));raw.push(pct(v,.3))}
@@ -48,7 +50,15 @@ function readPalette(im,a,b,n){
   cost=next;back.push(bk)}
  let best=INF,r=0,w=0;for(let k=0;k<N;k++)for(let v=0;v<nw;v++){const c=cost[k*nw+v]+.02*Math.abs(k-(v+w0)/2-(N-1-pad))/Q;if(c<best){best=c;r=k;w=v}}
  const cuts=[r];for(let i=n-1;i>=0;i--){const l=r-w0-w;cuts.unshift(l);if(i){w=back[i-1][r*nw+w];r=l}}
- const T=cuts.map(k=>(k-pad)*st);
+ // how well n swatches explain the photo: every swatch holds ink, every boundary is paper, the ends are where the taps are.
+ // One too many leaves a swatch of bare paper or a boundary inside the ink; one too few misses the taps.
+ const off=(l,r,k)=>Math.abs((l+r)/2-k)/(r-l),ends=Math.max(off(cuts[0],cuts[1],pad),off(cuts[n-1],cuts[n],N-1-pad));
+ const fit=ends>.6?-INF:cuts.slice(1).reduce((q,r,i)=>q+.94-inside(cuts[i],r),0)-4*cuts.reduce((q,k)=>q+1-Math.min(1,edge(k)),0)
+  -15*cuts.slice(2).reduce((q,r,i)=>q+((r-2*cuts[i+1]+cuts[i])/Q)**2,0); // neighbours are about equally wide
+ return{n,p,st,pad,N,paper,fit,T:cuts.map(k=>(k-pad)*st)}};
+ let c=count?chain(count):null;
+ if(!c)for(let k=2;k<=50&&len/(k-1)>=8;k++){const d=chain(k);if(!c||d.fit>c.fit)c=d}
+ const{n,p,st,pad,N,paper,T}=c;
 
  // 3. extent across the strip, smoothed over neighbours (a very pale swatch has no clear edge)
  const smooth=v=>v.map((_,i)=>med(v.slice(Math.max(0,i-2),i+3)));

@@ -77,7 +77,7 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <input id="palLabels" value="1234567890abcdefhjkmnpqrtuwxyzχφψ" style="width:100%" autocomplete="off">
 <label class="btn"><input type="checkbox" id="palBlack" checked> Najciemniejsze szare pole jest czarne</label>
 <p class="hint">Na zdjęciu czerń często wychodzi szara, a reszta kolorów za jasna. Aplikacja to wyrówna. Wyłącz, jeśli paleta nie ma czarnego pola.</p>
-<p class="hint">Stuknij środek pierwszego i ostatniego pola. Pola między nimi aplikacja znajdzie sama, a biel zmierzy na papierze obok nich, więc „Ustaw biel” nie jest tu potrzebne. Liczba oznaczeń musi się zgadzać z liczbą pól. Zdjęcie możesz przybliżyć dwoma palcami, żeby trafić dokładnie.</p>
+<p class="hint">Stuknij środek pierwszego i ostatniego pola. Pola między nimi aplikacja znajdzie sama, a biel zmierzy na papierze obok nich, więc „Ustaw biel” nie jest tu potrzebne. Liczbę pól aplikacja ustali ze zdjęcia i dopasuje do niej oznaczenia. Zdjęcie możesz przybliżyć dwoma palcami, żeby trafić dokładnie.</p>
 </div>
 <p class="status" id="statM"></p>
 <div class="empty" id="emptyM">Zrób zdjęcie palety spod kolorowanki<br>(bez lampy błyskowej, najlepiej w świetle dziennym),<br>potem stuknij w kolor.</div>
@@ -192,25 +192,33 @@ const used=()=>SETS.filter(s=>inSet(s.id).length);
 const chip=m=>`<span class="chip" style="background:${m.c};color:${fg(m.c)}">${esc(m.n)}</span>`;
 const far=d=>d>=6?'brak bliskiego koloru':'';
 const quality=d=>d<3?'bardzo podobny':d<6?'bardzo blisko':d<11?'blisko':'przybliżony';
-let ends=[];
+const ALL=Array.from($('palLabels').value);
+let ends=[],typed=false; // typed: labels edited since this photo was added, so their number counts
 const labels=()=>{const t=$('palLabels').value.trim();return /[\s,;]/.test(t)?t.split(/[\s,;]+/).filter(Boolean):Array.from(t)};
 const vm=view($('cvM'),$('emptyM'),$('statM'),(x,y)=>{
  if(!$('palMode').checked){vm.pts=[{x,y}];vm.draw();picked=vm.color(x,y);renderResult();return}
  const L=labels();if(L.length<2){$('statM').textContent='Wpisz oznaczenia pól palety (co najmniej 2).';return}
  if(ends.length>=2)ends=[];
  ends.push({x,y});vm.pts=[...ends];vm.draw();
- if(ends.length<2){$('statM').textContent=`Teraz stuknij środek ostatniego pola (${L.at(-1)}).`;return}
- const[a,b]=ends,n=L.length;
- if(Math.hypot(b.x-a.x,b.y-a.y)<8*(n-1)){ends=[];$('statM').textContent=`Te dwa punkty są za blisko siebie. Stuknij środek pierwszego pola (${L[0]}).`;return}
+ if(ends.length<2){$('statM').textContent='Teraz stuknij środek ostatniego pola palety.';return}
+ const[a,b]=ends;
+ if(Math.hypot(b.x-a.x,b.y-a.y)<60){ends=[];$('statM').textContent=`Te dwa punkty są za blisko siebie. Stuknij środek pierwszego pola (${L[0]}).`;return}
  readAll();
 });
 function readAll(){
- const L=labels(),n=L.length,cells=readPalette(vm.pixels(),...ends,n),black=$('palBlack').checked?fixBlack(cells):null,rows=L.map((p,i)=>({p,h:cells[i].hex,g:cells[i].glare})),bad=rows.filter(r=>r.g).map(r=>r.p);vm.pts=cells;
- vm.draw();list=[...rows,...list.filter(e=>!L.includes(e.p))];saveList();renderList();
+ let L=labels(),cells=readPalette(vm.pixels(),...ends),note='';const n=cells.length;
+ if(n!==L.length&&typed){cells=readPalette(vm.pixels(),...ends,L.length);note=` Uwaga: na zdjęciu widzę ${n} pól, a oznaczeń jest ${L.length}. Popraw oznaczenia, jeśli kropki nie leżą na polach.`}
+ else if(n!==L.length){
+  if(L.length<n&&L.every((p,i)=>p===ALL[i]))L=ALL.slice(0,n);
+  L=L.slice(0,n);while(L.length<n)L.push(String(L.length+1));
+  $('palLabels').value=L.join(L.some(p=>p.length>1)?' ':'');note=` Oznaczenia skróciłem lub wydłużyłem do liczby pól (od ${L[0]} do ${L.at(-1)}). Jeśli na palecie są inne, popraw je i stuknij oba pola jeszcze raz.`}
+ const black=$('palBlack').checked?fixBlack(cells):null,rows=L.map((p,i)=>({p,h:cells[i].hex,g:cells[i].glare})),bad=rows.filter(r=>r.g).map(r=>r.p);vm.pts=cells;
+ vm.draw();list=[...rows,...list.filter(e=>!('g'in e)&&!L.includes(e.p))];saveList();renderList();
  const pale=black>.08?' Zdjęcie jest wyblakłe: czarne pole wyszło szare. Kolory są wyrównane, ale pewniejsze będzie zdjęcie w świetle dziennym.':'';
- $('statM').textContent=bad.length?`Odblask na polach: ${bad.join(', ')}. Kolory, także na sąsiednich polach, mogą być za jasne. Zrób nowe zdjęcie bez lampy błyskowej, najlepiej w świetle dziennym, albo pod innym kątem.`:`Odczytano ${n} pól. Sprawdź, czy kropki leżą na polach; jeśli nie, stuknij pierwsze i ostatnie pole jeszcze raz.${pale}`;
+ $('statM').textContent=bad.length?`Odblask na polach: ${bad.join(', ')}. Kolory, także na sąsiednich polach, mogą być za jasne. Zrób nowe zdjęcie bez lampy błyskowej, najlepiej w świetle dziennym, albo pod innym kątem.${note}`:`Odczytano ${L.length} pól. Sprawdź, czy kropki leżą na polach; jeśli nie, stuknij pierwsze i ostatnie pole jeszcze raz.${note}${pale}`;
 }
 $('palBlack').onchange=()=>{if(ends.length===2)readAll()};
+$('palLabels').addEventListener('input',()=>{typed=true});
 $('palLabels').oninput=$('palMode').onchange=()=>{ends=[];vm.pts=[];vm.draw();$('palBox').hidden=!$('palMode').checked;$('statM').textContent=$('palMode').checked?`Stuknij środek pierwszego pola (${labels()[0]??''}).`:''};
 function renderResult(){
  if(!picked){$('result').innerHTML='';return}
@@ -229,7 +237,7 @@ function renderList(){
 $('list').onclick=e=>{const i=e.target.dataset.i;if(i!=null){list.splice(+i,1);saveList();renderList()}};
 $('copyList').onclick=()=>{const t=list.map(r=>`${r.p} → `+used().map(s=>{const b=nearest(r.h,s.id,1)[0];return`${s.name} ${b.n}${far(b.d)&&` (${far(b.d)})`}`}).join(', ')).join('\n');navigator.clipboard.writeText(t).then(()=>$('statM').textContent='Skopiowano listę.',()=>$('statM').textContent='Nie udało się skopiować.')};
 let clr=0;$('clearList').onclick=()=>{if(!clr){clr=1;$('clearList').textContent='Na pewno?';setTimeout(()=>{clr=0;$('clearList').textContent='Wyczyść listę'},3000);return}list=[];saveList();renderList();clr=0;$('clearList').textContent='Wyczyść listę'};
-$('fileM').onchange=e=>{if(e.target.files[0]){ends=[];vm.load(e.target.files[0])}};
+$('fileM').onchange=e=>{if(e.target.files[0]){ends=[];typed=false;vm.load(e.target.files[0])}};
 $('whiteM').onclick=white(vm,$('statM'));
 vm.onWhite=()=>{if($('palMode').checked||!vm.pts.length)return;picked=vm.color(vm.pts[0].x,vm.pts[0].y);renderResult();$('statM').textContent='Biel ustawiona, wynik przeliczony.'};
 

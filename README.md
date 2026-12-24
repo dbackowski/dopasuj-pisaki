@@ -13,7 +13,7 @@ Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbl
 ## Jak używać
 
 - **Jeden kolor:** dodaj zdjęcie palety, wybierz „Ustaw biel” i stuknij czystą kartkę, a potem stuknij kolor.
-- **Cała paleta:** zaznacz „Cała paleta”, wpisz oznaczenia pól i stuknij środek pierwszego i ostatniego pola. Sprawdź, czy kropki leżą na polach.
+- **Cała paleta:** zaznacz „Cała paleta”, stuknij środek pierwszego i ostatniego pola. Liczbę pól aplikacja ustali sama. Sprawdź, czy kropki leżą na polach i czy oznaczenia się zgadzają.
 - **Własne próbki:** w zakładce „Moje pisaki” możesz zastąpić kolory fabryczne kolorami ze zdjęcia własnej kartki z próbkami. Dopasowanie będzie wtedy dokładniejsze.
 
 ## Dobrze wiedzieć

@@ -1,6 +1,6 @@
 // Serves the app from the phone and refreshes the copy in the background when there is a network,
 // so a new version shows up on the launch after next.
-const CACHE='pisaki',FILES=['./','paleta.js','guangna360.json','languo144.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const CACHE='pisaki',FILES=['./','guangna360.json','languo144.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('fetch',e=>{

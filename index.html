@@ -19,18 +19,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans
 header{padding:16px 16px 0;max-width:900px;margin:auto}
 h1{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:700}
 header p{margin:0;color:var(--mut)}
-nav{display:flex;gap:8px;padding:12px 16px;max-width:900px;margin:auto;position:sticky;top:0;background:var(--bg);z-index:2}
-nav button{flex:1}
 main{max-width:900px;margin:auto;padding:0 16px 48px}
 button,.btn{font:inherit;font-weight:500;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button[aria-pressed=true],.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .btn input{position:absolute;opacity:0;width:1px;height:1px}
 .btn input[type=checkbox]{position:static;opacity:1;width:20px;height:20px;margin:0 8px 0 0;accent-color:var(--acc)}.btn:has(:checked){border-color:var(--acc)}
 .btn{display:inline-flex;align-items:center;position:relative}
-input,textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
-input[type=number]{width:5.5em}input[list]{width:7em}
-textarea{width:100%;min-height:90px;font-size:13px}
+input{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .hint{color:var(--mut);font-size:14px;margin:6px 0}
 .status{font-weight:500;color:var(--acc);min-height:1.5em;margin:6px 0}
@@ -44,15 +40,10 @@ h2{font-size:20px;margin:28px 0 8px}
 .m b{font-size:20px}
 .set{margin:8px 0 2px;font-size:13px;font-weight:700;color:var(--mut)}.set:first-child{margin-top:0}
 .q{font-size:13px;color:var(--mut)}
-.pens{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
-.pens button{min-height:52px;padding:0;border-radius:10px;font-size:13px;font-weight:700}
-.pens button.armed{outline:3px solid var(--acc);outline-offset:1px}
 table{width:100%;border-collapse:collapse}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
 td .chip{width:32px;height:32px}td .m{gap:6px}#list td,#list th{padding-inline:3px;vertical-align:top}#list [aria-label=Usuń]{width:36px;padding:0}
 .alt{display:flex;gap:4px;margin-top:6px}.alt button{width:42px;padding:0;font-size:13px;font-weight:700;flex:none}
-details{margin:24px 0}
-summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
 </head>
@@ -61,15 +52,10 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <h1>Dopasuj pisaki</h1>
 <p>Paleta kolorowanki → markery Guangna 360 i długopisy żelowe Languo 144</p>
 </header>
-<nav>
-<button id="tabMatch" aria-pressed="true">Dopasuj</button>
-<button id="tabPens" aria-pressed="false">Moje pisaki (<span id="count">0</span>)</button>
-</nav>
 <main>
 <div class="row" id="srcBox" role="group" aria-label="Kolory pisaków"><span class="hint">Kolory pisaków:</span>
-<button data-src="f">Od producenta</button><button data-src="m">Z moich zdjęć</button></div>
+<button data-src="m">Z moich zdjęć</button><button data-src="f">Od producenta</button></div>
 
-<section id="match">
 <div class="row">
 <label class="btn pri">Zdjęcie palety<input type="file" id="fileM" accept="image/*"></label>
 <button id="whiteM">Ustaw biel</button>
@@ -92,44 +78,6 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 <p class="hint" id="altHint" hidden>U góry jest wybrany pisak, pod nim dwa inne podobne. Stuknij mniejszy kafelek, żeby go wybrać.</p>
 <table id="list"></table>
 <div class="row"><button id="copyList">Kopiuj listę</button><button id="clearList">Wyczyść listę</button></div>
-</section>
-
-<section id="pens" hidden>
-<div class="row" id="setBox"></div>
-<p class="hint">Najlepiej: pomaluj każdym pisakiem kwadracik na kartce (z numerem), zrób zdjęcie przy tym samym świetle co kolorowankę. Kolor skuwki często różni się od koloru na papierze. Długopisem żelowym zamaluj próbkę gęsto, bez prześwitów.</p>
-<p class="hint">Na każdej kartce zrób też próbkę czarnym pisakiem. Po dodaniu zdjęcia ustaw biel i czerń, a dopiero potem odczytuj próbki. Kolory z palety są wyrównywane do czerni, więc próbki bez tego wychodzą za jasne i pasują gorzej.</p>
-<div class="row">
-<label class="btn pri">Zdjęcie karty kolorów<input type="file" id="fileP" accept="image/*"></label>
-<button id="whiteP">Ustaw biel</button>
-<button id="blackP">Ustaw czerń</button>
-</div>
-<div class="row">
-<button id="modeOne" aria-pressed="true">Pojedynczo</button>
-<button id="modeGrid" aria-pressed="false">Siatka</button>
-</div>
-<div id="oneBox" class="row"><label>Nr pisaka <input id="oneNr" list="nrs" inputmode="numeric" autocomplete="off"></label><span class="hint" id="oneName"></span></div>
-<datalist id="nrs"></datalist>
-<div id="gridBox" class="row" hidden>
-<label>Wiersze <input type="number" id="gRows" value="10" min="1"></label>
-<label>Kolumny <input type="number" id="gCols" value="12" min="1"></label>
-<label>Pierwszy nr <input id="gStart" list="nrs" inputmode="numeric" autocomplete="off"></label>
-<label style="width:100%">Numery próbek wierszami, od lewej. Popraw, jeśli na kartce są inne.<textarea id="gNums"></textarea></label>
-<button id="gGo">Zaznacz 4 rogi</button>
-</div>
-<p class="status" id="statP"></p>
-<div class="empty" id="emptyP">Dodaj zdjęcie karty z próbkami pisaków.</div>
-<canvas id="cvP" hidden></canvas>
-<div class="row" id="gSaveRow" hidden><button class="pri" id="gSave"></button><button id="gCancel">Anuluj</button></div>
-<h2>Zapisane pisaki</h2>
-<p class="hint">„Od producenta” to kolory z grafik producentów, więc przybliżone. „Z moich zdjęć” to kolory ze zdjęć pomalowanych kart; próbki dodane w tym telefonie zastępują je pod tym samym numerem. Stuknij kafelek, by zobaczyć nazwę; własne próbki stuknij drugi raz, by usunąć. W kolorach producenta gwiazdka przy Languo (201*, 202*, 203*) oznacza drugi pisak z tym samym kodem na pudełku: rozróżnisz je po nazwie.</p>
-<div class="pens" id="penList"></div>
-<details>
-<summary>Kopia zapasowa / import</summary>
-<p class="hint">Kopia obejmuje własne próbki wybranego zestawu. Są zapisane tylko w tym telefonie, więc wklej kopię np. do notatek. Format: {"1":"#ff0000","2":"#00ff00"}.</p>
-<textarea id="io" aria-label="Dane pisaków JSON"></textarea>
-<div class="row"><button id="exp">Pokaż i kopiuj</button><button id="imp">Wczytaj z pola</button><button id="wipe">Usuń własne próbki zestawu</button></div>
-</details>
-</section>
 
 <p class="hint" id="offline" role="status"></p>
 </main>
@@ -143,7 +91,7 @@ const inGamut=v=>{const m=Math.max(1,...v);return v.map(c=>c/m)};
 const lum=v=>.2126*lin(v[0])+.7152*lin(v[1])+.0722*lin(v[2]);
 const looksBlack=v=>Math.max(...v)<=125&&Math.max(...v)-Math.min(...v)<=25;
 // was: how light the photo shows black (0-1). Returns the function that corrects one [r,g,b] of that photo.
-// Palettes, single taps and own pen swatches must all use it: a corrected colour matched to an uncorrected one finds the wrong pen.
+// Palettes, single taps must both use it, or the same colour would get two different pens.
 const blackCurve=was=>{const BLACK=.06,p=Math.max(1,Math.log(BLACK)/Math.log(Math.max(1e-3,Math.min(.21,was)))); // BLACK: tuned on three photos of one palette
  return v=>v.map(c=>gam(lin(c)**p))};
 const INK='#1d1d1d'; // what the black swatch itself becomes
@@ -250,26 +198,17 @@ const dist=(a,b)=>{const c=Math.hypot(a[1],a[2])-Math.hypot(b[1],b[2]);return 10
 const fg=h=>lab(h)[0]>.65?'#111':'#fff';
 const byNum=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 
-// --- storage: localStorage on this phone ---
-// key = "<set>:<number>"; old data without a set belongs to Guangna
-const SETS=[{id:'g',name:'Guangna'},{id:'l',name:'Languo'}],setName=s=>SETS.find(x=>x.id===s)?.name??s;
-const split=k=>{const i=k.indexOf(':');return[k.slice(0,i),k.slice(i+1)]};
-// two sources of pen colours: 'f' = the makers' graphics, 'm' = photos of painted swatch cards, where own swatches from this phone win
-let src='f';
-const chart=()=>src==='f'||!mine.size?base:mine,ownKeys=s=>[...markers.keys()].filter(k=>split(k)[0]===s);
+// --- pen colours: key = "<set>:<number>" ---
+const SETS=[{id:'g',name:'Guangna'},{id:'l',name:'Languo'}];
+// two sources: 'm' = photos of painted swatch cards, 'f' = the makers' graphics
+const base=new Map(),mine=new Map(),names=new Map();
+let src='m';try{src=localStorage.penColours??'m'}catch{}
+const setSrc=v=>{src=v;try{localStorage.penColours=v}catch{}renderPens()};
 const pickKey=s=>src==='f'?s:s+'*'; // the user's choice of pen is kept for each source
-const allPens=()=>src==='f'?base:new Map([...chart(),...markers]),nameOf=k=>base.names.get(k)??'';
-const inSet=s=>[...allPens()].filter(([k])=>split(k)[0]===s).map(([k,h])=>[split(k)[1],h]).sort((a,b)=>byNum(a[0],b[0]));
-let markers=new Map(),cur='g';
-const base=new Map(),mine=new Map();base.names=new Map();
-for(const[s,f]of[['g','guangna360.json'],['l','languo144.json']])fetch(f).then(r=>r.json()).then(o=>{for(const[n,v]of Object.entries(o)){base.set(s+':'+n,v.hex);if(v.name)base.names.set(s+':'+n,v.name)}renderPens();if(s===cur&&!$('oneNr').value)startNr()}).catch(()=>{});
+const split=k=>{const i=k.indexOf(':');return[k.slice(0,i),k.slice(i+1)]},nameOf=k=>names.get(k)??'';
+const inSet=s=>{const of=m=>[...m].filter(([k])=>split(k)[0]===s).map(([k,h])=>[split(k)[1],h]).sort((a,b)=>byNum(a[0],b[0])),l=src==='f'?[]:of(mine);return l.length?l:of(base)};
+for(const[s,f]of[['g','guangna360.json'],['l','languo144.json']])fetch(f).then(r=>r.json()).then(o=>{for(const[n,v]of Object.entries(o)){base.set(s+':'+n,v.hex);if(v.name)names.set(s+':'+n,v.name)}renderPens()}).catch(()=>{});
 for(const[s,f]of[['g','guangna360-zdjecia.json'],['l','languo144-zdjecia.json']])fetch(f).then(r=>r.json()).then(o=>{for(const[n,h]of Object.entries(o))mine.set(s+':'+n,h);renderPens()}).catch(()=>{});
-try{markers=new Map(Object.entries(JSON.parse(localStorage.pens||'{}')).map(([k,h])=>[k.includes(':')?k:'g:'+k,h]))}catch{}
-try{src=localStorage.penSource??(markers.size?'m':'f')}catch{}
-const setSrc=v=>{src=v;try{localStorage.penSource=v}catch{}renderPens()};
-const keep=()=>{try{localStorage.pens=JSON.stringify(Object.fromEntries(markers));navigator.storage?.persist?.()}catch{$('statP').textContent='Nie udało się zapisać w telefonie. Zrób kopię zapasową.'}};
-const savePens=list=>{for(const[k,h]of list)markers.set(k,h);setSrc('m');keep()};
-const delPens=ks=>{for(const k of ks)markers.delete(k);renderPens();keep()};
 
 // --- photo view with tap sampling and white balance ---
 function view(cv,empty,stat,onTap){
@@ -299,9 +238,9 @@ function view(cv,empty,stat,onTap){
  return v;
 }
 const level=(v,stat,mode,ask)=>()=>{if(!v.img){stat.textContent='Najpierw dodaj zdjęcie.';return}v.mode=mode;stat.textContent=ask};
-const white=(v,stat)=>level(v,stat,'white','Stuknij w czystą białą kartkę.'),black=(v,stat)=>level(v,stat,'black','Stuknij środek czarnego pola lub próbki czarnego pisaka.');
+const white=(v,stat)=>level(v,stat,'white','Stuknij w czystą białą kartkę.'),black=(v,stat)=>level(v,stat,'black','Stuknij środek czarnego pola.');
 
-// --- match tab ---
+// --- matching ---
 let picked=null,list=[];
 try{list=JSON.parse(localStorage.matchList||'[]')}catch{}
 const saveList=()=>{try{localStorage.matchList=JSON.stringify(list)}catch{}};
@@ -370,7 +309,7 @@ function renderResult(){
  if(!picked){$('result').innerHTML='';return}
  const sets=used();
  $('result').innerHTML=`<div class="res"><div class="big" style="background:${picked}"></div><div>
- ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Brak zapisanych pisaków. Dodaj je w zakładce „Moje pisaki”.</p>'}
+ ${sets.length?sets.map(s=>`<p class="set">${s.name}</p>`+nearest(picked,s.id).map((m,i)=>`<div class="m">${chip(m)}<div><b>Nr ${esc(m.n)}</b> <span class="q">${m.nm?esc(m.nm)+' · ':''}${quality(m.d)}${i?'':' · najlepszy'}</span></div></div>`).join('')).join(''):'<p class="hint">Nie udało się wczytać kolorów pisaków. Odśwież stronę z włączonym internetem.</p>'}
  <div class="row"><input id="palNr" placeholder="Nr na kolorowance" aria-label="Numer na kolorowance" inputmode="numeric" style="width:11em"><button class="pri" id="addList">Dodaj do listy</button></div></div></div>`;
  $('addList').onclick=()=>{const e={p:$('palNr').value.trim()||String(list.length+1),h:picked};
   for(const{id}of used()){const taken=new Set(proposals(id).map(x=>x.opts[0].n)),near=nearest(picked,id,Infinity),free=near.find(m=>!taken.has(m.n));if(free&&free!==near[0])e.s={...e.s,[pickKey(id)]:free.n}}
@@ -391,65 +330,11 @@ $('fileM').onchange=e=>{if(e.target.files[0]){ends=[];typed=false;vm.load(e.targ
 $('whiteM').onclick=white(vm,$('statM'));$('blackM').onclick=black(vm,$('statM'));
 vm.onLevel=what=>{$('statM').textContent=what+'.';if(!vm.pts.length)return;picked=vm.color(vm.pts[0].x,vm.pts[0].y);renderResult();$('statM').textContent=what+', wynik przeliczony.'};
 
-// --- pens tab ---
-let pMode='one',corners=[],pending=[],gridNums=[];
-// numbers follow the maker's chart, which has gaps; a number missing from it can still be typed by hand
-const after=(n,l=[...chart().keys()])=>l.map(split).filter(([s,x])=>s===cur&&byNum(x,n)>0).map(([,x])=>x).sort(byNum);
-const showNr=()=>{const n=$('oneNr').value.trim(),k=cur+':'+n;$('oneName').textContent=!n?'Wpisz numer pisaka.':base.has(k)||mine.has(k)?[nameOf(k),'Stuknij próbkę, numer sam się zmieni.'].filter(Boolean).join(' · '):'Tego numeru nie ma na karcie kolorów. Sprawdź, czy jest dobry.'};
-const fillNums=()=>{const n=$('gStart').value.trim();$('gNums').value=n?[n,...after(n)].slice(0,Math.max(1,+$('gRows').value)*Math.max(1,+$('gCols').value)).join(' '):''};
-// continue after the last own swatch of the set, or start from the first number
-const startNr=()=>{const own=after('',[...markers.keys()]).at(-1)??'';$('oneNr').value=$('gStart').value=after(own)[0]??after('')[0]??'';showNr();fillNums()};
-$('oneNr').oninput=showNr;$('gStart').oninput=$('gRows').oninput=$('gCols').oninput=fillNums;
-const noBlack=()=>vp.black?'':' Czerń nie jest ustawiona, więc kolory mogą być za jasne.';
-const cornerNames=['lewym górnym','prawym górnym','prawym dolnym','lewym dolnym'];
-const vp=view($('cvP'),$('emptyP'),$('statP'),(x,y)=>{
- if(pMode==='one'){const n=$('oneNr').value.trim();if(!n){$('statP').textContent='Najpierw wpisz numer pisaka.';return}const h=vp.color(x,y),nx=after(n)[0]??'';vp.pts=[{x,y}];vp.draw();$('oneNr').value=nx;showNr();$('statP').textContent=`Zapisano ${setName(cur)} nr ${n}.${nx?'':' To był ostatni numer z karty.'}${noBlack()}`;savePens([[cur+':'+n,h]]);return}
- if(corners.length>=4)return;
- corners.push({x,y});vp.pts=[...corners];vp.draw();
- if(corners.length<4){$('statP').textContent=`Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`;return}
- const R=Math.max(1,+$('gRows').value),C=Math.max(1,+$('gCols').value),[tl,tr,br,bl]=corners,L=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
- pending=[];vp.pts=[];
- for(let r=0;r<R;r++)for(let c=0;c<C&&r*C+c<gridNums.length;c++){const u=C>1?c/(C-1):0,v=R>1?r/(R-1):0,p=L(L(tl,tr,u),L(bl,br,u),v);vp.pts.push(p);pending.push([cur+':'+gridNums[r*C+c],vp.color(p.x,p.y)])}
- vp.draw();$('statP').textContent='Sprawdź, czy kropki leżą na próbkach.'+noBlack();
- $('gSave').textContent=`Zapisz ${pending.length} kolorów ${setName(cur)} (nr ${gridNums[0]}–${gridNums.at(-1)})`;$('gSaveRow').hidden=false;
-});
-const setMode=m=>{pMode=m;$('modeOne').ariaPressed=m==='one';$('modeGrid').ariaPressed=m==='grid';$('oneBox').hidden=m!=='one';$('gridBox').hidden=m!=='grid';corners=[4,4,4,4];$('gSaveRow').hidden=true;vp.pts=[];vp.draw();$('statP').textContent=''};
-$('modeOne').onclick=()=>setMode('one');
-$('modeGrid').onclick=()=>setMode('grid');
-$('gGo').onclick=()=>{if(!vp.img){$('statP').textContent='Najpierw dodaj zdjęcie.';return}
- const N=$('gNums').value.split(/[\s,;]+/).filter(Boolean),max=Math.max(1,+$('gRows').value)*Math.max(1,+$('gCols').value),dup=N.find((n,i)=>N.indexOf(n)<i);
- const bad=!N.length?'Wpisz numery próbek.':dup?`Numer ${dup} jest wpisany dwa razy.`:N.length>max?`Numerów jest ${N.length}, a pól w siatce ${max}.`:'';if(bad){$('statP').textContent=bad;return}
- gridNums=N;corners=[];pending=[];vp.pts=[];vp.draw();$('gSaveRow').hidden=true;$('statP').textContent='Stuknij środek próbki w lewym górnym rogu.'};
-$('gSave').onclick=()=>{$('statP').textContent=`Zapisano ${pending.length} pisaków.`;savePens(pending);$('gStart').value=after(gridNums.at(-1))[0]??'';fillNums();pending=[];$('gSaveRow').hidden=true};
-$('gCancel').onclick=()=>{pending=[];corners=[4,4,4,4];vp.pts=[];vp.draw();$('gSaveRow').hidden=true;$('statP').textContent=''};
-$('fileP').onchange=e=>{if(e.target.files[0]){setMode(pMode);vp.load(e.target.files[0])}};
-$('whiteP').onclick=white(vp,$('statP'));$('blackP').onclick=black(vp,$('statP'));
-vp.onLevel=what=>{
- $('statP').textContent=what+'.';
- if(pMode==='one'){if(vp.pts.length)$('statP').textContent=what+'. Próbki zapisane wcześniej się nie zmieniły.';return}
- if(!$('gSaveRow').hidden){pending=pending.map(([k],i)=>[k,vp.color(vp.pts[i].x,vp.pts[i].y)]);$('statP').textContent=what+', kolory siatki przeliczone.'}
- else if(corners.length<4)$('statP').textContent=`${what}. Stuknij środek próbki w ${cornerNames[corners.length]} rogu.`};
-corners=[4,4,4,4];
-
 function renderPens(){
  for(const b of $('srcBox').querySelectorAll('button'))b.ariaPressed=b.dataset.src===src;
- $('count').textContent=allPens().size;
- $('setBox').innerHTML=SETS.map(s=>`<button data-s="${s.id}" aria-pressed="${s.id===cur}">${s.name} (${inSet(s.id).length})</button>`).join('');
- $('nrs').innerHTML=after('').map(n=>`<option value="${esc(n)}">${esc(nameOf(cur+':'+n))}</option>`).join('');
- $('penList').innerHTML=inSet(cur).map(([n,h])=>`<button data-k="${esc(cur+':'+n)}" style="background:${h};color:${fg(h)}" aria-label="${setName(cur)} ${esc(n)}" title="${esc(nameOf(cur+':'+n))}">${esc(n)}</button>`).join('')||'<p class="hint">Brak.</p>';
  renderResult();renderList();
 }
-$('srcBox').onclick=e=>{const v=e.target.dataset.src;if(v&&v!==src){setSrc(v);startNr()}};
-$('setBox').onclick=e=>{const s=e.target.dataset.s;if(!s)return;cur=s;setMode(pMode);startNr();renderPens()};
-$('penList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(src==='f'||!markers.has(k)){$('statP').textContent=`Nr ${split(k)[1]} ${nameOf(k)} · kolor ${src==='f'?'od producenta':'ze zdjęcia karty z próbkami'}`;return}if(b.classList.contains('armed'))delPens([k]);else{$('penList').querySelectorAll('.armed').forEach(x=>x.classList.remove('armed'));b.classList.add('armed');$('statP').textContent=`Nr ${split(k)[1]} ${nameOf(k)} · stuknij ponownie, by usunąć`}};
-$('exp').onclick=()=>{$('io').value=JSON.stringify(Object.fromEntries(ownKeys(cur).map(k=>[split(k)[1],markers.get(k)])));navigator.clipboard.writeText($('io').value).then(()=>$('statP').textContent='Skopiowano kopię własnych próbek.',()=>{})};
-$('imp').onclick=()=>{try{const o=JSON.parse($('io').value),e=Object.entries(o).filter(([,h])=>/^#[0-9a-f]{6}$/i.test(h)).map(([n,h])=>[cur+':'+n,h.toLowerCase()]);$('statP').textContent=`Wczytano ${e.length} do ${setName(cur)}.`;savePens(e)}catch{$('statP').textContent='Niepoprawny format danych.'}};
-// wp = the set the user was asked about, so switching sets asks again
-let wp='';$('wipe').onclick=()=>{if(wp!==cur){wp=cur;$('wipe').textContent=`Na pewno usunąć ${setName(cur)}?`;setTimeout(()=>{wp='';$('wipe').textContent='Usuń własne próbki zestawu'},3000);return}delPens(ownKeys(cur));wp='';$('wipe').textContent='Usuń własne próbki zestawu'};
-
-// --- tabs ---
-const tab=t=>{$('match').hidden=t!=='m';$('pens').hidden=t!=='p';$('tabMatch').ariaPressed=t==='m';$('tabPens').ariaPressed=t==='p'};
-$('tabMatch').onclick=()=>tab('m');$('tabPens').onclick=()=>tab('p');
+$('srcBox').onclick=e=>{const v=e.target.dataset.src;if(v&&v!==src)setSrc(v)};
 renderPens();
 
 // --- offline ---

@@ -44,6 +44,8 @@ table{width:100%;border-collapse:collapse}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
 td .chip{width:32px;height:32px}td .m{gap:6px}#list td,#list th{padding-inline:3px;vertical-align:top}#list [aria-label=Usuń]{width:36px;padding:0}
 .alt{display:flex;gap:4px;margin-top:6px}.alt button{width:42px;padding:0;font-size:13px;font-weight:700;flex:none}
+#update{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));z-index:3;max-width:520px;margin:auto;padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px #0006}
+#update .row{margin:8px 0 0}#update button{background:transparent;color:inherit;border-color:currentColor}#update #reload{background:var(--acc);border-color:var(--acc);color:#111}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
 </head>
@@ -81,6 +83,8 @@ td .chip{width:32px;height:32px}td .m{gap:6px}#list td,#list th{padding-inline:3
 <div class="row"><button id="copyList">Kopiuj listę</button><button id="clearList">Wyczyść listę</button></div>
 
 <p class="hint" id="offline" role="status"></p>
+<div role="status"><div id="update" hidden><b>Jest nowa wersja aplikacji.</b> Lista dopasowań zostanie, a zdjęcie trzeba będzie dodać ponownie.
+<div class="row"><button id="reload">Odśwież</button><button id="later">Później</button></div></div></div>
 </main>
 <script>
 // --- palette reader; kept in this file so that an update can never mix two versions of the code ---
@@ -411,8 +415,15 @@ renderPens();
 
 // --- offline ---
 if('serviceWorker'in navigator){
- navigator.serviceWorker.register('sw.js').catch(()=>{$('offline').textContent='Nie udało się zapisać aplikacji do pracy offline. Odśwież stronę z włączonym internetem.'});
- navigator.serviceWorker.ready.then(()=>{$('offline').textContent='Gotowa do pracy offline.'});
+ const sw=navigator.serviceWorker,offer=()=>{$('update').hidden=false};
+ sw.addEventListener('message',e=>{if(e.data==='new-version')offer()});
+ $('reload').onclick=()=>location.reload();$('later').onclick=()=>{$('update').hidden=true};
+ sw.register('sw.js').catch(()=>{$('offline').textContent='Nie udało się zapisać aplikacji do pracy offline. Odśwież stronę z włączonym internetem.'});
+ let last=0;const check=async()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();
+  const reg=await sw.ready;reg.update().catch(()=>{});reg.active.postMessage('check')};
+ sw.ready.then(()=>{$('offline').textContent='Gotowa do pracy offline.';check()});
+ document.addEventListener('visibilitychange',check);
+ addEventListener('online',()=>{last=0;check()});
 }
 }
 </script>

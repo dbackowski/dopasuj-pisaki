@@ -10,6 +10,8 @@ Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbl
 2. Poczekaj na napis „Gotowa do pracy offline”.
 3. Dodaj stronę do ekranu głównego. Od tej pory działa bez internetu.
 
+Gdy pojawi się nowa wersja, aplikacja pokaże na dole komunikat z przyciskiem „Odśwież”. Sprawdza to po otwarciu i po powrocie do niej, jeśli jest internet.
+
 ## Jak używać
 
 - **Jeden kolor:** dodaj zdjęcie palety, odznacz „Cała paleta”, wybierz „Ustaw biel” i stuknij czystą kartkę, a potem stuknij kolor. Jeśli na zdjęciu jest czarne pole, użyj też „Ustaw czerń”.

@@ -13,7 +13,7 @@ Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbl
 ## Jak używać
 
 - **Jeden kolor:** dodaj zdjęcie palety, odznacz „Cała paleta”, wybierz „Ustaw biel” i stuknij czystą kartkę, a potem stuknij kolor. Jeśli na zdjęciu jest czarne pole, użyj też „Ustaw czerń”.
-- **Cała paleta:** zostaw zaznaczone „Cała paleta” i stuknij środek pierwszego i ostatniego pola. Liczbę pól aplikacja ustali sama. Sprawdź, czy kropki leżą na polach i czy oznaczenia się zgadzają. Każde pole dostaje inny pisak. Pod wybranym pisakiem są dwa inne podobne: stuknij, żeby zamienić.
+- **Cała paleta:** zostaw zaznaczone „Cała paleta” i dodaj zdjęcie. Aplikacja sama znajdzie pola i je policzy, a za pierwsze uzna czarne. Sprawdź, czy kropki leżą na polach i czy oznaczenia się zgadzają. Jeśli kolejność jest odwrotna, wybierz „Odwróć kolejność pól”, a jeśli pola są źle znalezione, stuknij środek pierwszego i ostatniego. Każde pole dostaje inny pisak. Pod wybranym pisakiem są dwa inne podobne: stuknij, żeby zamienić.
 - **Kolory pisaków:** domyślnie „Ze zdjęć”, czyli ze zdjęć pomalowanych kart Guangna 360 i Languo 144. U góry możesz przełączyć na „Od producenta” (grafiki producentów). Lista przelicza się od razu, a zmienione ręcznie pisaki są pamiętane osobno dla każdego trybu.
 
 ## Dobrze wiedzieć

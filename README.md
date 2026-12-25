@@ -2,9 +2,9 @@
 
 Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbliższy marker Guangna (zestaw 360) i długopis żelowy Languo (zestaw 144).
 
-**Otwórz aplikację: https://dbackowski.github.io/dopasuj-pisaki/**
-
 <img src="zrzut.png" alt="Trzy ekrany aplikacji: ustawienia i wczytana paleta z 11 polami, lista dopasowanych pisaków Guangna i Languo, koniec listy z przyciskami kopiowania i czyszczenia">
+
+**Otwórz aplikację: https://dbackowski.github.io/dopasuj-pisaki/**
 
 ## Instalacja na telefonie
 

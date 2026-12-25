@@ -10,3 +10,4 @@
 - Stałe dotyczące kolorów (np. `BLACK`, wagi odcienia i jasności) są dobrane na prawdziwych zdjęciach. Nie zmieniaj ich bez sprawdzenia na zdjęciach.
 - `main` to wersja, którą dostają użytkownicy (GitHub Pages).
 - Commituj bezpośrednio do `main`, bez tworzenia gałęzi.
+- Testy: `node test.mjs` (Node, bez instalowania czegokolwiek). Uruchom po każdej zmianie w `index.html`, `sw.js` lub plikach z kolorami.

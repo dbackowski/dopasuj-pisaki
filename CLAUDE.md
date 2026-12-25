@@ -9,3 +9,4 @@
 - Klucze localStorage (`matchList`, `penColours`) trzymają dane na telefonach użytkowników: stare dane muszą dać się odczytać.
 - Stałe dotyczące kolorów (np. `BLACK`, wagi odcienia i jasności) są dobrane na prawdziwych zdjęciach. Nie zmieniaj ich bez sprawdzenia na zdjęciach.
 - `main` to wersja, którą dostają użytkownicy (GitHub Pages).
+- Commituj bezpośrednio do `main`, bez tworzenia gałęzi.

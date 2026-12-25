@@ -4,6 +4,8 @@ Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbl
 
 **Otwórz aplikację: https://dbackowski.github.io/dopasuj-pisaki/**
 
+<img src="zrzut.png" width="320" alt="Zrzut ekranu: przykładowa paleta z 12 polami, a pod nią lista z dopasowanymi pisakami Guangna i Languo">
+
 ## Instalacja na telefonie
 
 1. Otwórz powyższy adres w Safari (iPhone) albo Chrome (Android).

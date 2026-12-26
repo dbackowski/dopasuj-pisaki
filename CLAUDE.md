@@ -8,6 +8,6 @@
 - Gdy zmienia się działanie aplikacji, zaktualizuj README.md w tym samym commicie.
 - Klucze localStorage (`matchList`, `penColours`) trzymają dane na telefonach użytkowników: stare dane muszą dać się odczytać.
 - Stałe dotyczące kolorów (np. `BLACK`, wagi odcienia i jasności) są dobrane na prawdziwych zdjęciach. Nie zmieniaj ich bez sprawdzenia na zdjęciach.
-- `main` to wersja, którą dostają użytkownicy (GitHub Pages).
+- `main` to wersja, którą dostają użytkownicy: po pushu GitHub Actions (`.github/workflows/pages.yml`) uruchamia testy i publikuje stronę tylko, gdy przejdą.
 - Commituj bezpośrednio do `main`, bez tworzenia gałęzi.
 - Testy: `node test.mjs` (Node, bez instalowania czegokolwiek). Uruchom po każdej zmianie w `index.html`, `sw.js` lub plikach z kolorami.

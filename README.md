@@ -1,5 +1,7 @@
 # Dopasuj pisaki
 
+[![Testy i publikacja](https://github.com/dbackowski/dopasuj-pisaki/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/dbackowski/dopasuj-pisaki/actions/workflows/pages.yml)
+
 Aplikacja na telefon do kolorowanek po numerach. Ze zdjęcia palety podaje najbliższy marker Guangna (zestaw 360) i długopis żelowy Languo (zestaw 144).
 
 <img src="zrzut.png" alt="Trzy ekrany aplikacji: ustawienia i wczytana paleta z 11 polami, lista dopasowanych pisaków Guangna i Languo, koniec listy z przyciskami kopiowania i czyszczenia">
